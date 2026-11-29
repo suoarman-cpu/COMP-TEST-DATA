@@ -5,7 +5,7 @@
    "비고": "환경변수 KIPRIS_API_KEY 없음 → 조회 안 함"
   },
   "patents.google.com/patent/<번호>/en": {
-   "비고": "1차 조회(2026-11-29 12:5x UTC) 9건 중 7건 'Sorry' 차단 페이지. 우회 없이 대기 후 재시도"
+   "비고": "1차 조회(12:5x UTC) 9건 중 7건 'Sorry' 차단. 15분 대기 후 재시도(13:07 UTC~)에서 대부분 정상, US12612923B2·US20260016023A1은 재시도에도 차단. User-Agent 변경 등 우회 없음"
   },
   "patents.google.com/xhr/query": {
    "비고": "이번 회차 실행 권한 거부(auto mode 분류기) → 후보 검색은 웹 검색(patents.google.com 한정)으로 대체"
@@ -28,9 +28,250 @@
    "링크": "https://patents.google.com/patent/WO2026024316A1/en",
    "PDF": null,
    "패밀리": []
+  },
+  {
+   "번호": "US12595821B2",
+   "국가": "US",
+   "업체": "코플랜드",
+   "출원인": "Copeland LP",
+   "구분": "등록",
+   "제목": "Foil bearing assembly including bidirectional anti-rotation features and compressor including same (양방향 회전방지 탭 포일 베어링 및 압축기)",
+   "공개일": "2026-04-07",
+   "출원일": "2024-03-26",
+   "등록일": "2026-04-07",
+   "설계분야": "에어포일 베어링",
+   "용도": "냉매(칠러)",
+   "핵심내용": "베어링 하우징 보어 내면에 슬롯을 두고, 외측 포일–범프 포일–내측 포일 3층 저널 포일 베어링을 배치. 외측 포일 한쪽 끝의 제1 회전방지 탭과 내측 포일 반대쪽 끝의 제2 회전방지 탭을 같은 슬롯에 끼워 포일의 원주방향 이동을 양방향 모두 구속하고, 내측 포일 일단은 외측 포일에 용접/브레이징으로 고정(청구항 1). 탭은 L자 굽힘, 축방향 양단은 탈착식 리테이너 클립으로 구속(청구항 3~5).",
+   "링크": "https://patents.google.com/patent/US12595821B2/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "US20250305539A1",
+     "링크": "https://patents.google.com/patent/US20250305539A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "EP4624775A1",
+     "링크": "https://patents.google.com/patent/EP4624775A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN120701655A",
+     "링크": "https://patents.google.com/patent/CN120701655A/en",
+     "PDF": null
+    },
+    {
+     "번호": "JP2025149947A",
+     "링크": "https://patents.google.com/patent/JP2025149947A/en",
+     "PDF": null
+    },
+    {
+     "번호": "KR20250144273A",
+     "링크": "https://patents.google.com/patent/KR20250144273A/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "KR102923147B1",
+   "국가": "KR",
+   "업체": "기타",
+   "출원인": "현대자동차주식회사",
+   "구분": "등록",
+   "제목": "공기 포일 베어링 및 이를 포함하는 압축기 (Air foil bearing and compressor including the same)",
+   "공개일": "2026-02-06",
+   "출원일": "2020-09-14",
+   "등록일": "2026-02-06",
+   "설계분야": "에어포일 베어링",
+   "용도": "차량·연료전지",
+   "핵심내용": "하부 빔 플레이트 위에 상면 일부만 덮는 심 시트를, 그 위에 탑 포일을 두는 공기 포일 베어링으로, 빔 플레이트는 일측 고정·타측 상하 이동 가능한 외팔보형 탄성 지지(청구항 1). 심 시트를 복수로 빔 플레이트 상면 둘레를 따라 이격 배치해 국부 강성·예압을 조절하는 구조이며, 연료전지용 공기압축기 적용을 상정.",
+   "링크": "https://patents.google.com/patent/KR102923147B1/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "KR20220035715A",
+     "링크": "https://patents.google.com/patent/KR20220035715A/en",
+     "PDF": null
+    },
+    {
+     "번호": "US20220082127A1",
+     "링크": "https://patents.google.com/patent/US20220082127A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "US11519457B2",
+     "링크": "https://patents.google.com/patent/US11519457B2/en",
+     "PDF": null
+    },
+    {
+     "번호": "DE102021105879A1",
+     "링크": "https://patents.google.com/patent/DE102021105879A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN114183459A",
+     "링크": "https://patents.google.com/patent/CN114183459A/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN114183459B",
+     "링크": "https://patents.google.com/patent/CN114183459B/en",
+     "PDF": null
+    },
+    {
+     "번호": "JP2022048073A",
+     "링크": "https://patents.google.com/patent/JP2022048073A/en",
+     "PDF": null
+    },
+    {
+     "번호": "JP7710868B2",
+     "링크": "https://patents.google.com/patent/JP7710868B2/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "JP7822192B2",
+   "국가": "JP",
+   "업체": "기타",
+   "출원인": "NTN株式会社 (NTN Corp)",
+   "구분": "등록",
+   "제목": "フォイル軸受 (Foil bearing, 리프형 스러스트 포일 베어링)",
+   "공개일": "2026-03-02",
+   "출원일": "2022-02-04",
+   "등록일": "2026-03-02",
+   "설계분야": "에어포일 베어링",
+   "용도": "기타",
+   "핵심내용": "다수 리프를 원주방향으로 일부 겹치며 위상을 어긋나게 배열해 베어링면을 이루는 리프형 포일 베어링에서, 베어링면에 오목홈 없이 리프 내경단·외경단을 원호로 하고 내/외경 원호 직경비 1.9~2.1, 중심각비 1.0 초과~1.1 이하로 규정(청구항 1). 이로써 탑포일 선단·내경 원호·외경 원호 부근 3곳에 부상 틈새를 형성해 부하능력을 확보.",
+   "링크": "https://patents.google.com/patent/JP7822192B2/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "JP2023114004A",
+     "링크": "https://patents.google.com/patent/JP2023114004A/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "EP4403786B1",
+   "국가": "EP",
+   "업체": "기타",
+   "출원인": "Carrier Corporation",
+   "구분": "등록",
+   "제목": "Gas bearing for centrifugal compressor, centrifugal compressor and refrigeration system (전자석 보조 포일 가스베어링 원심압축기)",
+   "공개일": "2026-02-25",
+   "출원일": "2024-01-16",
+   "등록일": "2026-02-25",
+   "설계분야": "에어포일 베어링",
+   "용도": "냉매(칠러)",
+   "핵심내용": "원심압축기 모터축을 감싸는 베어링 하우징과 축 사이에 내마모 코팅 포일을 두고, 하우징 상부 홈에 코일을 감은 전자석 고정자를, 축 외면에 전자석 회전자를 설치한 하이브리드 가스베어링(청구항 1). 기동·정지 저속 구간 등에서 전자기력으로 축을 띄워 포일 마모를 줄이는 구조이며, 회전자는 축 위 강재 슬리브에 끼워 고정(청구항 4·5).",
+   "링크": "https://patents.google.com/patent/EP4403786B1/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "EP4403786A1",
+     "링크": "https://patents.google.com/patent/EP4403786A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "US20240240645A1",
+     "링크": "https://patents.google.com/patent/US20240240645A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN118361413A",
+     "링크": "https://patents.google.com/patent/CN118361413A/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "EP4226049B1",
+   "국가": "EP",
+   "업체": "기타",
+   "출원인": "Mirai Intex SAGL",
+   "구분": "등록",
+   "제목": "Turbo compressor assembly of a cooling machine (압축기–모터–터보팽창기 일축 가스베어링 터보 어셈블리)",
+   "공개일": "2026-01-28",
+   "출원일": "2021-09-10",
+   "등록일": "2026-01-28",
+   "설계분야": "회전체 구조",
+   "용도": "기타",
+   "핵심내용": "공통 하우징 내 한 축에 압축기 임펠러와 터보팽창기 터빈 임펠러를 양 끝에, 모터 회전자를 그 사이에 고정하고 압축기–모터 사이·터빈–모터 사이 제1·제2 레이디얼 동압 가스베어링, 제2 베어링–터빈 사이 스러스트 동압 가스베어링으로 지지(청구항 1). 작동가스 2차 유동을 각 베어링에 공급하며, 제1 베어링과 축실 사이 축 단면의 환형면을 밸런스 피스톤으로 써 축 추력을 상쇄.",
+   "링크": "https://patents.google.com/patent/EP4226049B1/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "EP4226049A1",
+     "링크": "https://patents.google.com/patent/EP4226049A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "WO2022073718A1",
+     "링크": "https://patents.google.com/patent/WO2022073718A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "CZ2020548A3",
+     "링크": "https://patents.google.com/patent/CZ2020548A3/en",
+     "PDF": null
+    },
+    {
+     "번호": "CZ308973B6",
+     "링크": "https://patents.google.com/patent/CZ308973B6/en",
+     "PDF": null
+    },
+    {
+     "번호": "US20230407873A1",
+     "링크": "https://patents.google.com/patent/US20230407873A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "US12173722B2",
+     "링크": "https://patents.google.com/patent/US12173722B2/en",
+     "PDF": null
+    },
+    {
+     "번호": "JP2023553578A",
+     "링크": "https://patents.google.com/patent/JP2023553578A/en",
+     "PDF": null
+    },
+    {
+     "번호": "JP7819948B2",
+     "링크": "https://patents.google.com/patent/JP7819948B2/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "WO2026027039A1",
+   "국가": "WO",
+   "업체": "기타",
+   "출원인": "Robert Bosch GmbH",
+   "구분": "공개",
+   "제목": "Method for manufacturing a top foil and a spring foil for a gas thrust bearing (가스 스러스트 포일 베어링 탑포일·스프링포일 공용 금형 제조법)",
+   "공개일": "2026-02-05",
+   "출원일": "2024-07-30",
+   "등록일": null,
+   "설계분야": "에어포일 베어링",
+   "용도": "차량·연료전지",
+   "핵심내용": "외측 지지링·원호형 포일 세그먼트·반경방향 지지암으로 이루어진 가스 포일 스러스트 베어링의 탑포일과 스프링포일을 금속박에서 펀치–다이 프레스로 타발할 때, 동일한 펀치–다이 쌍을 두 포일 제조에 공용(청구항 1). 포일 형상 정합성을 높이고 금형 수를 줄이는 제조 측면 특허.",
+   "링크": "https://patents.google.com/patent/WO2026027039A1/en",
+   "PDF": null,
+   "패밀리": []
   }
  ],
  "notes": [
-  "KIPRIS 키 없음 (환경변수 KIPRIS_API_KEY 미설정 → KIPRIS 조회 안 함)."
+  "KIPRIS 키 없음 (환경변수 KIPRIS_API_KEY 미설정 → KIPRIS 조회 안 함). 티앤이코리아·터보맥스 국내 신규 건은 확인 불가.",
+  "제외 목록: 특허_누적.xlsx '특허목록' E열·Q열 + research_*.json 번호·패밀리 합계 206개 번호로 대조. 선정 건 및 그 'Also Published As'/'Publications' 번호 모두 일치 없음.",
+  "후보 검색: patents.google.com/xhr/query 실행이 이번 세션 권한 정책으로 거부되어, 웹 검색(patents.google.com 한정)으로 후보 수집. 웹 검색 색인 특성상 2026-09 이후 공개분은 찾지 못했고, 선정 건은 공개/등록일 2026-01-28~2026-04-07로 지난 회차들 범위(2026-07~08) 이전의 누락분 성격.",
+  "웹 검색 후보 중 기존 중복: US12704132B2·US12692877B2(Copeland), KR20260002320A, WO2026024384A1, US12601373B2, JP2026061434A.",
+  "원문 확인 12건(한도 15건 이내): WO2026024316A1, WO2026063326A1, US12595821B2, KR102923147B1, JP7822192B2, US12680555B2, EP4479652A4, EP4226049B1, WO2026027039A1, EP4403786B1 확인 / US12612923B2, US20260016023A1 차단으로 원문 못 읽음 → 미수록. 7건 선정.",
+  "제외: WO2026063326A1(Kawasaki, 디퓨저 베인–탄성체 홈 구조; 중점 업체·분야 아님), US12680555B2(IHI, 디퓨저 날개 각·두께 분포; 차량 과급기용 성격, 중점 업체·분야 아님), EP4479652A4(Danfoss 하우징 배치; 원문에 초록·청구항 없음 → 내용 확인 불가로 미수록), US12612923B2(임펠러 비선형 백월, 원문 미확인), US20260016023A1(IHI 원심압축기, 원문 미확인).",
+  "WO2026024316A1은 기존 수록 WO2026024384A1(Danfoss 축류+원심단)과 같은 날 공개된 별개 출원(토로이달+원심단)으로 패밀리 아님 → [참고]로 수록.",
+  "KR102923147B1(현대차)·EP4226049B1(Mirai)는 패밀리 US11519457B2·US12173722B2 등이 과거 공개된 건이나 누적 목록에 없어 등록공보 기준으로 수록.",
+  "PDF는 Google 페이지에 patentimages PDF 링크가 없어 모두 null. 패밀리 PDF는 개별 페이지 미조회로 null.",
+  "LG전자·덴소·다이킨·티앤이코리아·터보맥스 신규 원심식 건은 이번 검색 범위에서 확인하지 못함."
  ]
 }
