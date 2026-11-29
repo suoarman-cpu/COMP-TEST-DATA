@@ -1,0 +1,36 @@
+{
+ "access": {
+  "KIPRIS Plus Open API": {
+   "http": null,
+   "비고": "환경변수 KIPRIS_API_KEY 없음 → 조회 안 함"
+  },
+  "patents.google.com/patent/<번호>/en": {
+   "비고": "1차 조회(2026-11-29 12:5x UTC) 9건 중 7건 'Sorry' 차단 페이지. 우회 없이 대기 후 재시도"
+  },
+  "patents.google.com/xhr/query": {
+   "비고": "이번 회차 실행 권한 거부(auto mode 분류기) → 후보 검색은 웹 검색(patents.google.com 한정)으로 대체"
+  }
+ },
+ "new": [
+  {
+   "번호": "WO2026024316A1",
+   "국가": "WO",
+   "업체": "댄포스",
+   "출원인": "Danfoss A/S",
+   "구분": "공개",
+   "제목": "Refrigerant compressor including configuration of toroidal and centrifugal stages (토로이달 임펠러 1단 + 원심 2단 구성 냉매 압축기)",
+   "공개일": "2026-01-29",
+   "출원일": "2025-01-17",
+   "등록일": null,
+   "설계분야": "임펠러",
+   "용도": "냉매(칠러)",
+   "핵심내용": "[참고] 축의 같은 쪽에 1단·2단 압축단을 직렬 배치하되, 1단은 토로이달(toroidal) 임펠러, 하류 2단은 원심 압축단으로 구성한 냉매 압축기(청구항 1). 기존 수록된 WO2026024384A1(축류+원심단)과 같은 날 공개된 별개 출원으로, 저유량·고압력비 대응을 위한 이종 임펠러 다단 조합 방식.",
+   "링크": "https://patents.google.com/patent/WO2026024316A1/en",
+   "PDF": null,
+   "패밀리": []
+  }
+ ],
+ "notes": [
+  "KIPRIS 키 없음 (환경변수 KIPRIS_API_KEY 미설정 → KIPRIS 조회 안 함)."
+ ]
+}
