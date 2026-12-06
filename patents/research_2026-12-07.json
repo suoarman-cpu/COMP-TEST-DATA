@@ -1,0 +1,156 @@
+{
+ "access": {
+  "KIPRIS Plus Open API": {
+   "http": null,
+   "비고": "환경변수 KIPRIS_API_KEY 없음 → 조회 안 함"
+  },
+  "patents.google.com/patent/<번호>/en": {
+   "비고": "fetch_patent.py로 원문 조회(요청 간 8초). 일부 'Sorry' 차단은 대기 후 재시도만, User-Agent 변경 등 우회 없음"
+  },
+  "patents.google.com/xhr/query": {
+   "비고": "이번 회차도 실행 권한 거부(auto mode 분류기) → 후보는 웹 검색(patents.google.com 한정) + 이미 내려받은 원문 페이지의 'Cited By'/'Similar Documents' 표에서 수집"
+  }
+ },
+ "new": [
+  {
+   "번호": "US12590740B2",
+   "국가": "US",
+   "업체": "LG전자",
+   "출원인": "LG Electronics Inc",
+   "구분": "등록",
+   "제목": "Turbo compressor and refrigeration cycle device having turbo compressor (모터실 냉매 유입·유출 유로를 둔 2단 터보압축기)",
+   "공개일": "2026-03-31",
+   "출원일": "2021-07-01",
+   "등록일": "2026-03-31",
+   "설계분야": "냉각유로",
+   "용도": "냉매(칠러)",
+   "핵심내용": "축 양단에 1·2단 압축부를 둔 터보압축기에서 하우징을 관통해 모터실로 냉매를 넣는 유입유로와 빼내는 유출유로를 따로 두고, 모터실 안에 스러스트 러너와 그 양쪽 격벽 사이에 축방향 베어링을 배치(청구항 1). 유입유로는 1단 쪽 격벽에 형성되어 스러스트 러너를 향해 열리며, 그 출구가 축방향 베어링보다 반경 바깥에 위치. 냉매를 모터실에 바로 공급해 가스 포일 베어링의 부상을 빠르게 하고 고속 운전 시 모터 발열을 배출하는 구조.",
+   "링크": "https://patents.google.com/patent/US12590740B2/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "US20230304706A1",
+     "링크": "https://patents.google.com/patent/US20230304706A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "KR20220166138A",
+     "링크": "https://patents.google.com/patent/KR20220166138A/en",
+     "PDF": null
+    },
+    {
+     "번호": "KR102577092B1",
+     "링크": "https://patents.google.com/patent/KR102577092B1/en",
+     "PDF": null
+    },
+    {
+     "번호": "WO2022260208A1",
+     "링크": "https://patents.google.com/patent/WO2022260208A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "DE112021002623T5",
+     "링크": "https://patents.google.com/patent/DE112021002623T5/en",
+     "PDF": null
+    },
+    {
+     "번호": "DE112021002623B4",
+     "링크": "https://patents.google.com/patent/DE112021002623B4/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN219795659U",
+     "링크": "https://patents.google.com/patent/CN219795659U/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "WO2026023279A1",
+   "국가": "WO",
+   "업체": "기타",
+   "출원인": "Toyota Industries Corp (株式会社豊田自動織機)",
+   "구분": "공개",
+   "제목": "Foil bearing (하우징 냉각수 유로 내장 스러스트 포일 베어링)",
+   "공개일": "2026-01-29",
+   "출원일": "2025-06-13",
+   "등록일": null,
+   "설계분야": "에어포일 베어링",
+   "용도": "차량·연료전지",
+   "핵심내용": "스러스트 칼라와 마주하는 탑포일, 그 뒤의 범프포일, 이를 받치는 하우징으로 이루어진 스러스트 포일 베어링에서, 범프포일 탄성변형부를 반경방향으로 여러 줄 배치하고 이웃 줄의 산·골 위치를 회전방향으로 어긋나게 배치(청구항 1). 하우징에는 탄성변형부와 축방향으로 겹치는 냉각수 유로를 내장해, 탑포일 열을 받은 공기와 하우징 쪽 공기가 섞이며 냉각되도록 함. 연료전지차용 원심압축기 적용 실시예.",
+   "링크": "https://patents.google.com/patent/WO2026023279A1/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "JP2026015965A",
+     "링크": "https://patents.google.com/patent/JP2026015965A/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "JP7918906B2",
+   "국가": "JP",
+   "업체": "기타",
+   "출원인": "三菱重工エンジン&ターボチャージャ株式会社 (Mitsubishi Heavy Industries Engine and Turbocharger Ltd)",
+   "구분": "등록",
+   "제목": "遠心圧縮機 (Centrifugal compressor, 공기 스러스트 베어링 냉각공기 도입 유로)",
+   "공개일": "2026-09-10",
+   "출원일": "2023-02-28",
+   "등록일": "2026-09-10",
+   "설계분야": "냉각유로",
+   "용도": "기타",
+   "핵심내용": "회전축의 스러스트 디스크와 틈새를 두고 마주하는 공기 스러스트 베어링을 갖춘 원심압축기에서, 케이싱 외부의 냉각공기를 그 틈새에 반경 안쪽에서 넣는 냉각공기 도입 라인을 둠(청구항 1). 도입 라인은 케이싱 내부에 틈새의 반경 안쪽과 이어진 환형 유로와, 케이싱 외면에서 그 환형 유로까지 이어지는 도입 유로로 구성. 공기 베어링 스러스트면의 발열을 안쪽에서 바깥으로 흐르는 냉각공기로 식히는 구조.",
+   "링크": "https://patents.google.com/patent/JP7918906B2/en",
+   "PDF": null,
+   "패밀리": [
+    {
+     "번호": "JPWO2024180690A1",
+     "링크": "https://patents.google.com/patent/JPWO2024180690A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "WO2024180690A1",
+     "링크": "https://patents.google.com/patent/WO2024180690A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "US20260235134A1",
+     "링크": "https://patents.google.com/patent/US20260235134A1/en",
+     "PDF": null
+    },
+    {
+     "번호": "CN120641667A",
+     "링크": "https://patents.google.com/patent/CN120641667A/en",
+     "PDF": null
+    },
+    {
+     "번호": "DE112023005205T5",
+     "링크": "https://patents.google.com/patent/DE112023005205T5/en",
+     "PDF": null
+    }
+   ]
+  },
+  {
+   "번호": "WO2026178455A1",
+   "국가": "WO",
+   "업체": "댄포스",
+   "출원인": "Danfoss A/S",
+   "구분": "공개",
+   "제목": "Valve assembly including resonator for refrigerant compressor (토출측 볼밸브+공명기 밸브 조립체)",
+   "공개일": "2026-08-27",
+   "출원일": "2026-02-23",
+   "등록일": null,
+   "설계분야": "시스템",
+   "용도": "냉매(칠러)",
+   "핵심내용": "냉매 압축기 하류에 볼밸브와 소음 감쇠용 공명기(resonator)를 함께 갖춘 밸브 조립체를 둔 냉매 시스템(청구항 1). 명세서는 원심식 냉매 압축기 토출 배관의 맥동·소음 저감을 상정. 같은 날 공개된 공명기 관련 별건 WO2026178466A1·WO2026178467A1·WO2026178470A1이 있음(패밀리 아님).",
+   "링크": "https://patents.google.com/patent/WO2026178455A1/en",
+   "PDF": null,
+   "패밀리": []
+  }
+ ],
+ "notes": [
+  "KIPRIS 키 없음 (환경변수 KIPRIS_API_KEY 미설정 → KIPRIS 조회 안 함). 티앤이코리아·터보맥스 국내 신규 건은 확인 불가.",
+  "중간 저장(조사 진행 중)"
+ ]
+}
