@@ -123,7 +123,8 @@ def write_tables(wb: Workbook, tabs: list[PropertyTables]) -> dict:
     ws = wb.create_sheet(S_SAT)
     headers = ["온도 [°C]", "포화압력 [kPa]", "포화액 h [kJ/kg]",
                "포화증기 h [kJ/kg]", "포화액 s [kJ/kg·K]",
-               "포화증기 s [kJ/kg·K]", "포화증기 밀도 [kg/m³]", "냉매"]
+               "포화증기 s [kJ/kg·K]", "포화증기 밀도 [kg/m³]",
+               "액 압력보정 dh/dP", "냉매"]
     for c, h in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=c, value=h)
         cell.font = HEAD
@@ -136,10 +137,10 @@ def write_tables(wb: Workbook, tabs: list[PropertyTables]) -> dict:
         start = row
         for values in t.saturation:
             for c, v in enumerate(values, start=1):
-                cell = ws.cell(row=row, column=c, value=round(v, 6))
+                cell = ws.cell(row=row, column=c, value=round(v, 9))
                 cell.font = Font(name=FONT, size=9)
                 cell.number_format = "0.0000"
-            ws.cell(row=row, column=8, value=t.refrigerant).font = Font(
+            ws.cell(row=row, column=9, value=t.refrigerant).font = Font(
                 name=FONT, size=9)
             row += 1
         layout[t.refrigerant] = {
@@ -355,6 +356,22 @@ class Lookup:
         self.ws[f"B{r}"] = f"={key_ref}"
         self.ws[f"H{r}"] = sat_lookup(key_col, val_col, f"B{r}")
         for col in "BH":
+            self.ws[f"{col}{r}"].font = BLACK
+            self.ws[f"{col}{r}"].number_format = "0.0000"
+        return f"'{S_LOOK}'!H{r}"
+
+    def subcooled(self, name: str, t_ref: str, p_ref: str) -> str:
+        """과냉액 엔탈피. 포화액 값에 압력 차이만큼 보정을 더한다."""
+        t = f"{name} "
+        hf = self.sat(t + "hf(T)", 1, 3, t_ref)
+        ps = self.sat(t + "Psat(T)", 1, 2, t_ref)
+        slope = self.sat(t + "dh/dP", 1, 8, t_ref)
+        self.ws[slope.split("!")[1]].number_format = "0.000000"
+        r = self._label(t + "h", "hf + dh/dP × (P − Psat)")
+        self.ws[f"B{r}"] = f"={t_ref}"
+        self.ws[f"C{r}"] = f"={p_ref}"
+        self.ws[f"H{r}"] = f"={hf}+{slope}*(C{r}-{ps})"
+        for col in "BCH":
             self.ws[f"{col}{r}"].font = BLACK
             self.ws[f"{col}{r}"].number_format = "0.0000"
         return f"'{S_LOOK}'!H{r}"
@@ -622,15 +639,16 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     # 5 / 6 / 7 / 8
     _put(ws, f"C{SR[5]}", "=B31-B23", BLACK, "0.00")
     _put(ws, f"D{SR[5]}", "=B34", BLACK, "0.00")
-    h5 = lk.sat("상태5 과냉액 hf(T5)", 1, 3, f"'{S_CALC}'!C{SR[5]}",
-                "과냉액은 압력 영향이 작아 포화액 엔탈피로 봅니다")
+    h5 = lk.subcooled("상태5 과냉액", f"'{S_CALC}'!C{SR[5]}",
+                      f"'{S_CALC}'!D{SR[5]}")
     _put(ws, f"E{SR[5]}", f"={h5}", BLACK, "0.000")
     _put(ws, f"C{SR[6]}", "=B36", BLACK, "0.00")
     _put(ws, f"D{SR[6]}", "=B35", BLACK, "0.00")
     _put(ws, f"E{SR[6]}", f"=E{SR[5]}", BLACK, "0.000")
     _put(ws, f"C{SR[7]}", "=B36-B23", BLACK, "0.00")
     _put(ws, f"D{SR[7]}", "=B35", BLACK, "0.00")
-    h7 = lk.sat("상태7 서브콘덴서 액 hf(T7)", 1, 3, f"'{S_CALC}'!C{SR[7]}")
+    h7 = lk.subcooled("상태7 서브콘덴서 액", f"'{S_CALC}'!C{SR[7]}",
+                      f"'{S_CALC}'!D{SR[7]}")
     _put(ws, f"E{SR[7]}", f"={h7}", BLACK, "0.000")
     _put(ws, f"C{SR[8]}", "=B30", BLACK, "0.00")
     _put(ws, f"D{SR[8]}", "=B33", BLACK, "0.00")

@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 #: 표 보간에서 오는 오차. 측정 불확도보다 훨씬 작다.
-TOLERANCE = 0.3     # [%]
+TOLERANCE = 0.1     # [%]
 
 #: 사용자가 보는 유일한 시트
 CALC = "계산"

@@ -324,7 +324,7 @@ CoolProp 이 아는 냉매는 모두 쓸 수 있다.
 물성표를 시트에 심어 두었으므로 REFPROP·CoolProp **애드인이 필요 없다**.
 
 ```bash
-python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev11.xlsx
+python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev12.xlsx
 ```
 
 - 냉매 5종(R1234ze(E)·R134a·R1234yf·R513A·R513B)이 한 파일에 들어 있고 **B4 에서 고른다**
@@ -333,7 +333,7 @@ python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev
   등엔트로피선(초록)·등비체적선(파랑)·사이클. 실제 냉매 선도처럼
   **숫자를 선 위에 직접** 적고 범례는 두지 않았다
 - 파일 이름과 머리말에 **Rev 번호**가 찍힌다 (`excel/version.py`)
-- 최종 COP·축동력이 이 프로그램과 **0.13% 안**에서 맞는다 (`tests/test_excel.py` 가 LibreOffice 로 실제 계산시켜 대조한다)
+- 최종 COP·축동력이 이 프로그램과 **0.1% 안**에서 맞는다 (`tests/test_excel.py` 가 LibreOffice 로 실제 계산시켜 대조한다)
 
 자세한 내용은 [`excel/README.md`](excel/README.md).
 
