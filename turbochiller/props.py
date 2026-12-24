@@ -26,10 +26,41 @@ ALIASES = {
     "R1234YF": "R1234yf",
     "R134A": "R134a",
     "R513A": "R513A.mix",
+    "R513B": "R513B.mix",
     "R454B": "R454B.mix",
     "R1233ZD": "R1233zd(E)",
     "R1233ZD(E)": "R1233zd(E)",
 }
+
+
+#: CoolProp 에 이름이 없는 혼합냉매. 성분과 질량비로 직접 만든다.
+#: (성분, 질량분율, 분자량 [g/mol])
+MIXTURES = {
+    # ASHRAE 34 : R1234yf / R134a = 58.5 / 41.5 wt%
+    "R513B.mix": (("R1234yf", 0.585, 114.0416), ("R134a", 0.415, 102.032)),
+}
+
+
+def coolprop_name(refrigerant: str) -> str:
+    """PropsSI 에 넘길 이름. 직접 만든 혼합냉매는 몰분율 표기로 바꾼다."""
+    name = normalize(refrigerant)
+    if name not in MIXTURES:
+        return name
+    moles = [(f, w / m) for f, w, m in MIXTURES[name]]
+    total = sum(n for _f, n in moles)
+    return "&".join(f"{f}[{n / total:.12f}]" for f, n in moles)
+
+
+def new_state(refrigerant: str):
+    """그 냉매의 CoolProp 상태 계산기를 새로 만든다."""
+    from CoolProp import AbstractState
+
+    name = normalize(refrigerant)
+    if name not in MIXTURES:
+        return AbstractState("HEOS", name)
+    st = AbstractState("HEOS", "&".join(f for f, _w, _m in MIXTURES[name]))
+    st.set_mass_fractions([w for _f, w, _m in MIXTURES[name]])
+    return st
 
 
 def normalize(refrigerant: str) -> str:
@@ -44,19 +75,17 @@ _STATES: dict = {}
 
 def _state(fluid: str):
     """그 냉매의 CoolProp 상태 계산기를 돌려준다 (만들어 두고 재사용)."""
-    from CoolProp import AbstractState
-
     name = normalize(fluid)
     st = _STATES.get(name)
     if st is None:
-        st = AbstractState("HEOS", name)
+        st = new_state(name)
         _STATES[name] = st
     return st
 
 
 def _props(output: str, n1: str, v1: float, n2: str, v2: float, fluid: str) -> float:
     try:
-        return PropsSI(output, n1, v1, n2, v2, normalize(fluid))
+        return PropsSI(output, n1, v1, n2, v2, coolprop_name(fluid))
     except ValueError as exc:  # CoolProp 은 물성 범위를 벗어나면 ValueError 를 낸다
         raise PropertyError(
             f"{fluid} 물성 계산 실패: {output} @ {n1}={v1}, {n2}={v2}\n  ({exc})"
@@ -141,7 +170,7 @@ def t_crit(fluid: str) -> float:
     """
     from CoolProp.CoolProp import PropsSI as _P
 
-    name = normalize(fluid)
+    name = coolprop_name(fluid)
     for key in ("Tcrit", "T_reducing"):
         try:
             return _P(key, "", 0, "", 0, name) - T0
@@ -159,7 +188,7 @@ def molar_mass(fluid: str) -> float:
     """분자량 [kg/kmol]."""
     from CoolProp.CoolProp import PropsSI as _P
 
-    return _P("M", "", 0, "", 0, normalize(fluid)) * 1000.0
+    return _P("M", "", 0, "", 0, coolprop_name(fluid)) * 1000.0
 
 
 def h_dp(fluid: str, density: float, p_kpa: float) -> float:

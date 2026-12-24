@@ -119,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
         candidates = args.retrofit or extra.get("retrofit") or []
         if not candidates:
             candidates = [
-                "R134a", "R1234ze(E)", "R1234yf", "R513A.mix", "R1233zd(E)",
+                "R134a", "R1234ze(E)", "R1234yf", "R513A.mix", "R513B.mix",
+                "R1233zd(E)",
             ]
         order = [inp.refrigerant] + [c for c in candidates if c != inp.refrigerant]
         try:

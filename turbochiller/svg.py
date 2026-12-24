@@ -519,7 +519,7 @@ def ph_diagram_svg(
     try:
         from CoolProp.CoolProp import PropsSI as _P
 
-        name = props.normalize(fluid)
+        name = props.coolprop_name(fluid)
         p_crit = _P("Pcrit", "", 0, "", 0, name) / 1000.0
         h_crit = props.h_tp(fluid, t_crit + 0.05, p_crit)
         if box.inside(h_crit, p_crit):

@@ -16,7 +16,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import CoolProp
-from CoolProp import AbstractState
 
 T0 = 273.15
 
@@ -55,11 +54,11 @@ def build(
     superheat_step: float = 2.5,
 ) -> PropertyTables:
     """한 냉매의 표를 만든다."""
-    state = AbstractState("HEOS", refrigerant)
     # 혼합냉매는 CoolProp 이 임계점을 내주지 못한다.
     # 프로젝트에 이미 대체 경로를 둔 함수를 쓴다.
-    from turbochiller.props import t_crit as _t_crit
+    from turbochiller.props import new_state, t_crit as _t_crit
 
+    state = new_state(refrigerant)
     t_crit = _t_crit(refrigerant)
     if t_max is None:
         t_max = t_crit - 2.0

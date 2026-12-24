@@ -54,6 +54,7 @@ CASES = [
     ("R134a", "R134a"),
     ("R1234yf", "R1234yf"),
     ("R513A", "R513A.mix"),
+    ("R513B", "R513B.mix"),
 ]
 
 
@@ -298,7 +299,7 @@ def test_every_series_is_straight(master) -> None:
 
 
 def test_chart_labels_do_not_overlap() -> None:
-    """선 위 숫자끼리 겹치면 안 된다 — 냉매 4종 모두."""
+    """선 위 숫자끼리 겹치면 안 된다 — 냉매 모두."""
     from excel.chartlines import (H_MIN, LABEL_H, build_many, label_center,
                                   label_plan, label_width)
     from excel.make_all import REFRIGERANTS
@@ -338,13 +339,13 @@ def test_isochores_are_right_and_labelled_outside_the_dome() -> None:
     """
     import math
 
-    from CoolProp import AbstractState
+    from turbochiller.props import new_state
 
     from excel.chartlines import VOLUMES, build_many, label_plan
     from excel.make_all import REFRIGERANTS
 
     for cl in build_many(REFRIGERANTS):
-        state = AbstractState("HEOS", cl.refrigerant)
+        state = new_state(cl.refrigerant)
         (pf, hf, vf), (_pg, hg, vg) = _two_phase(state, 20.0)
         for v in VOLUMES:
             if not vf < v < vg:
@@ -449,8 +450,8 @@ def test_mixture_dome_is_drawn_as_far_as_coolprop_allows(master) -> None:
         dome = cl.curves[0]
         tc = t_crit(cl.refrigerant)
         import CoolProp
-        from CoolProp import AbstractState
-        st = AbstractState("HEOS", cl.refrigerant)
+        from turbochiller.props import new_state
+        st = new_state(cl.refrigerant)
         st.update(CoolProp.QT_INPUTS, 1.0, tc - 10.0 + 273.15)
         assert max(dome.p) >= st.p() / 1000.0 * 0.98, (
             f"{cl.refrigerant}: 돔이 임계점에서 10 K 넘게 모자란다")

@@ -13,7 +13,8 @@ from .chartlines import build_many as build_lines
 from .tables import build_many
 
 #: 계산서에 담을 냉매들
-REFRIGERANTS = ["R1234ze(E)", "R134a", "R1234yf", "R513A.mix"]
+REFRIGERANTS = ["R1234ze(E)", "R134a", "R1234yf", "R513A.mix",
+                "R513B.mix"]
 
 from .version import REVISION
 

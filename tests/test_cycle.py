@@ -90,7 +90,8 @@ def test_capacity_scales_mass_flow() -> None:
     assert two.cop == pytest.approx(one.cop, rel=1e-9)
 
 
-@pytest.mark.parametrize("refrigerant", ["R1234ze(E)", "R134a", "R1234yf", "R513A.mix"])
+@pytest.mark.parametrize("refrigerant", ["R1234ze(E)", "R134a", "R1234yf", "R513A.mix",
+                                        "R513B.mix"])
 def test_runs_for_common_refrigerants(refrigerant: str) -> None:
     res = two_stage(base().at(refrigerant=refrigerant, t_subcond=None))
     assert res.cop > 1.0
@@ -145,3 +146,31 @@ def test_iplv_water_cooled() -> None:
     result = iplv(base().at(t_subcond=None), stages=2, medium="water")
     assert result.medium == "water"
     assert result.iplv_kw_per_rt > 0
+
+
+def test_custom_mixture_matches_the_library_way() -> None:
+    """직접 만든 혼합냉매가 CoolProp 내장 방식과 같은 답을 내야 한다.
+
+    R513B 는 CoolProp 에 이름이 없어 성분비로 만든다. 같은 방법으로 만든
+    R513A (56/44 wt%) 가 내장 R513A 와 일치하는지로 방법을 확인한다.
+    """
+    from turbochiller import props
+
+    recipe = (("R1234yf", 0.56, 114.0416), ("R134a", 0.44, 102.032))
+    props.MIXTURES["_check"] = recipe
+    try:
+        for t in (6.0, 50.0):
+            assert props.p_sat("_check", t) == pytest.approx(
+                props.p_sat("R513A", t), rel=1e-5)
+        assert props.h_tp("_check", 20.0, 300.0) == pytest.approx(
+            props.h_tp("R513A", 20.0, 300.0), rel=1e-5)
+    finally:
+        del props.MIXTURES["_check"]
+
+
+def test_r513b_sits_next_to_r513a() -> None:
+    """R513B 는 R513A 보다 R1234yf 가 2.5 wt% 많을 뿐이라 물성이 비슷하다."""
+    from turbochiller import props
+
+    assert props.p_sat("R513B", 6.0) == pytest.approx(
+        props.p_sat("R513A", 6.0), rel=0.01)

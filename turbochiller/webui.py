@@ -42,6 +42,7 @@ REFRIGERANTS = [
     "R134a",
     "R1234yf",
     "R513A.mix",
+    "R513B.mix",
     "R1233zd(E)",
     "R245fa",
     "R1336mzz(Z)",
@@ -456,7 +457,8 @@ def render_results(res: CycleResult, values: dict[str, Any]) -> str:
 
 #: 냉매 교체 검토에서 비교할 냉매들
 RETROFIT_CANDIDATES = [
-    "R134a", "R1234ze(E)", "R1234yf", "R513A.mix", "R1233zd(E)", "R245fa",
+    "R134a", "R1234ze(E)", "R1234yf", "R513A.mix", "R513B.mix",
+    "R1233zd(E)", "R245fa",
 ]
 
 

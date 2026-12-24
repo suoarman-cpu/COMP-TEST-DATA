@@ -824,7 +824,7 @@ def add_ph_chart(calc_ws, n_points: int) -> None:
     # 눈금 숫자는 정수로. 안 그러면 '100.000' 처럼 길어져 비스듬히 눕는다.
     chart.x_axis.numFmt = "0"
     chart.y_axis.numFmt = "0"
-    # 네 냉매를 모두 담는 범위로 고정한다. 냉매를 바꿔도 축이 출렁이지
+    # 모든 냉매를 담는 범위로 고정한다. 냉매를 바꿔도 축이 출렁이지
     # 않아야 선도끼리 눈으로 비교가 된다.
     chart.x_axis.scaling.min = 100
     chart.x_axis.scaling.max = 600

@@ -28,6 +28,7 @@ REFRIGERANTS = [
     "R134a",
     "R1234yf",
     "R513A.mix",
+    "R513B.mix",
     "R1233zd(E)",
     "R245fa",
     "R1336mzz(Z)",

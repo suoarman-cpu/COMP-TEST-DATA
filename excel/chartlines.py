@@ -27,7 +27,6 @@ import math
 from dataclasses import dataclass, field
 
 import CoolProp
-from CoolProp import AbstractState
 
 T0 = 273.15
 
@@ -509,9 +508,9 @@ def _place_labels(curves: list[Curve]) -> list[tuple[str, float, float]]:
 
 def build(refrigerant: str, t_min: float = -60.0) -> ChartLines:
     """한 냉매의 보조선을 모두 만든다."""
-    from turbochiller.props import t_crit as _t_crit
+    from turbochiller.props import new_state, t_crit as _t_crit
 
-    state = AbstractState("HEOS", refrigerant)
+    state = new_state(refrigerant)
     t_crit = _t_crit(refrigerant)
     t_top = _top_temp(state, t_crit)
     t_min = _temp_at_floor(state, t_min, t_top)
