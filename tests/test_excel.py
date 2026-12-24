@@ -297,21 +297,106 @@ def test_every_series_is_straight(master) -> None:
         assert ser.smooth is not None and not ser.smooth, f"{i}번 계열"
 
 
-def test_chart_labels_do_not_overlap(master) -> None:
+def test_chart_labels_do_not_overlap() -> None:
     """선 위 숫자끼리 겹치면 안 된다 — 냉매 4종 모두."""
-    from excel.chartlines import LABEL_H, _norm, build_many, label_width
+    from excel.chartlines import (H_MIN, LABEL_H, build_many, label_center,
+                                  label_plan, label_width)
     from excel.make_all import REFRIGERANTS
 
     for cl in build_many(REFRIGERANTS):
-        items = [(t, *_norm(h, p), label_width(t)) for t, h, p in cl.labels]
-        for i in range(len(items)):
-            for j in range(i + 1, len(items)):
-                t1, x1, y1, w1 = items[i]
-                t2, x2, y2, w2 = items[j]
+        items = []
+        for (text, h, p), spec in zip(cl.labels, label_plan()):
+            assert h >= H_MIN, f"{cl.refrigerant}: {spec.kind} {text} 자리가 없다"
+            items.append((spec.kind + text, *label_center(h, p, text, spec.pos),
+                          label_width(text)))
+        for i, (t1, x1, y1, w1) in enumerate(items):
+            for t2, x2, y2, w2 in items[i + 1:]:
                 gap = max(abs(x1 - x2) / ((w1 + w2) / 2),
                           abs(y1 - y2) / LABEL_H)
                 assert gap >= 1.0, (
                     f"{cl.refrigerant}: '{t1}' 과 '{t2}' 가 겹친다 ({gap:.2f})")
+
+
+def _two_phase(state, t_c: float):
+    """그 온도의 포화 물성 (P, h, v) 두 벌."""
+    import CoolProp
+
+    out = []
+    for q in (0.0, 1.0):
+        state.update(CoolProp.QT_INPUTS, q, t_c + 273.15)
+        out.append((state.p() / 1000, state.hmass() / 1000,
+                    1 / state.rhomass()))
+    return out
+
+
+def test_isochores_are_right_and_labelled_outside_the_dome() -> None:
+    """등비체적선은 돔 안에서도 맞아야 하고, 숫자는 돔 밖에 있어야 한다.
+
+    CoolProp 8 은 혼합냉매를 밀도·온도로 풀 때 2상을 한 상으로 본다.
+    R513A 의 선이 100 kJ/kg 넘게 틀어졌는데 겉보기로는 안 드러났다.
+    20°C 에서 건도 식으로 구한 점이 선 위에 있는지 본다.
+    """
+    import math
+
+    from CoolProp import AbstractState
+
+    from excel.chartlines import VOLUMES, build_many, label_plan
+    from excel.make_all import REFRIGERANTS
+
+    for cl in build_many(REFRIGERANTS):
+        state = AbstractState("HEOS", cl.refrigerant)
+        (pf, hf, vf), (_pg, hg, vg) = _two_phase(state, 20.0)
+        for v in VOLUMES:
+            if not vf < v < vg:
+                continue
+            curve = next(c for c in cl.curves
+                         if c.kind == "등비체적" and c.label == f"{v:g}")
+            expected = hf + (v - vf) / (vg - vf) * (hg - hf)
+            pts = list(zip(curve.p, curve.h))
+            near = next((a, b) for a, b in zip(pts, pts[1:])
+                        if a[0] <= pf <= b[0])
+            (p0, h0), (p1, h1) = near
+            got = h0 + math.log(pf / p0) / math.log(p1 / p0) * (h1 - h0)
+            assert abs(got - expected) < 2.0, (
+                f"{cl.refrigerant} v={v:g}: {got:.1f} / {expected:.1f}")
+
+        dome = cl.curves[0]
+        apex = max(range(len(dome.p)), key=lambda i: dome.p[i])
+        for (text, h, p), spec in zip(cl.labels, label_plan()):
+            if spec.kind != "등비체적" or p >= dome.p[apex]:
+                continue
+            # 그 압력에서의 포화증기선보다 오른쪽이어야 한다
+            i = min(range(apex, len(dome.p)), key=lambda k: abs(dome.p[k] - p))
+            assert h > dome.h[i], f"{cl.refrigerant}: {text} 가 돔 안에 있다"
+
+
+def test_isotherms_cross_the_dome_once_and_level() -> None:
+    """등온선은 돔을 한 번만, 수평으로 가로질러야 한다.
+
+    포화압력에서 액을 물으면 CoolProp 이 증기 값을 줄 때가 있다. 그러면
+    선이 돔을 비스듬히 한 번 더 가로지른다 (R513A 에서 실제로 그랬다).
+    """
+    from excel.chartlines import build_many
+    from excel.make_all import REFRIGERANTS
+
+    for cl in build_many(REFRIGERANTS):
+        for c in (c for c in cl.curves if c.kind == "등온"):
+            jumps = [i for i in range(len(c.h) - 1)
+                     if abs(c.h[i + 1] - c.h[i]) > 40]
+            assert len(jumps) == 1, f"{cl.refrigerant} {c.label}°C: {jumps}"
+            i = jumps[0]
+            assert c.p[i] == pytest.approx(c.p[i + 1], rel=0.01)
+
+
+def test_isentropes_reach_the_edge() -> None:
+    """등엔트로피선이 중간에 끊기면 안 된다. 위끝이나 오른쪽 끝까지 간다."""
+    from excel.chartlines import H_MAX, P_MAX, build_many
+    from excel.make_all import REFRIGERANTS
+
+    for cl in build_many(REFRIGERANTS):
+        for c in (c for c in cl.curves if c.kind == "등엔트로피"):
+            assert max(c.p) > P_MAX * 0.9 or max(c.h) > H_MAX - 15, (
+                f"{cl.refrigerant} s={c.label}: 끊겼다")
 
 
 def test_chart_lines_follow_refrigerant(master) -> None:

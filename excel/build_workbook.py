@@ -52,6 +52,7 @@ CHART_KINDS = (["돔"]
 #: 보게 해서 어긋날 여지를 없앴다.
 LABEL_TEXTS = [sp.text for sp in label_plan()]
 LABEL_KINDS = [sp.kind for sp in label_plan()]
+LABEL_POS = [sp.pos for sp in label_plan()]
 N_LABELS = len(LABEL_TEXTS)
 
 FONT = "맑은 고딕"          # 전부 한글이라 한글 전용 서체를 쓴다
@@ -530,7 +531,7 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     ws.column_dimensions["A"].width = 22
     # D 는 설명 글과 상태점 표의 '압력' 을 겸한다. E/F 는 엔탈피·밀도라
     # 숫자가 들어갈 만큼 넓혀야 한다 (좁으면 ### 으로 깨진다).
-    for col, w in zip("BCDEFGH", (15, 9, 30, 15, 14, 12, 10)):
+    for col, w in zip("BCDEFGH", (19, 9, 30, 15, 14, 12, 10)):
         ws.column_dimensions[col].width = w
 
     # ---- 냉매 고르기 ----
@@ -793,7 +794,6 @@ def write_chart_data(wb: Workbook, lines: list[ChartLines]) -> int:
     return n_pt
 
 
-#: 선 모양 — (종류, 색, 굵기, 점선 여부)
 #: 선 모양 — (색, 굵기, 점선). 색은 실제 P-h 선도의 약속을 따른다.
 #: 온도 빨강 · 엔트로피 초록 · 비체적 파랑 · 건도 회색.
 LINE_STYLE = {
@@ -805,9 +805,6 @@ LINE_STYLE = {
     #: 선이 아니라 압력축 눈금 글자다 (색만 쓴다)
     "압력눈금": ("404040", 0, None),
 }
-
-#: 이름표를 점의 어느 쪽에 놓을지. 압력 눈금은 축 쪽(왼쪽)으로 빼야 한다.
-LABEL_POS = {"압력눈금": "l"}
 
 
 def add_ph_chart(calc_ws, n_points: int) -> None:
@@ -897,14 +894,18 @@ def add_ph_chart(calc_ws, n_points: int) -> None:
         lbls.showCatName = False
         lbls.showLegendKey = False
         lbls.showBubbleSize = False
-        lbls.dLblPos = LABEL_POS.get(LABEL_KINDS[k], "r")
+        lbls.dLblPos = LABEL_POS[k]
         # 숫자만 적으므로 (40, 0.4, 1.8 …) 글자색으로 무슨 선인지 가른다.
         # 빨강이면 온도, 초록이면 엔트로피 — 실제 선도와 같은 약속이다.
         rpr = CharacterProperties(solidFill=color, sz=750, b=False)
         lbls.txPr = RichText(
-            bodyPr=RichTextProperties(),
+            bodyPr=RichTextProperties(lIns=0, tIns=0, rIns=0, bIns=0),
             p=[Paragraph(pPr=ParagraphProperties(defRPr=rpr),
                          endParaRPr=rpr)])
+        # 온도와 건도는 제 선 위에 앉는다. 뒤를 희게 비워야 읽힌다.
+        if LABEL_KINDS[k] in ("등온", "건도"):
+            lbls.spPr = GraphicalProperties(solidFill="FFFFFF")
+            lbls.spPr.line.noFill = True
         ser.dLbls = lbls
         chart.series.append(ser)
 
