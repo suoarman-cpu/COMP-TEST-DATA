@@ -1022,6 +1022,9 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
     for name in (S_LOOK, S_CONF, S_SAT, S_H, S_S, S_D, S_CHART, S_LINES):
         wb[name].sheet_state = "hidden"
     wb.active = 0
+    from .partload_sheet import add_partload      # 서로 부르므로 여기서 가져온다
+
+    add_partload(wb, lk)
     if extra is not None:
         extra(wb, lk, tabs)
 

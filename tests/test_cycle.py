@@ -145,7 +145,8 @@ def test_iplv_runs_and_improves_at_part_load() -> None:
 def test_iplv_water_cooled() -> None:
     result = iplv(base().at(t_subcond=None), stages=2, medium="water")
     assert result.medium == "water"
-    assert result.iplv_kw_per_rt > 0
+    # COP 와 kW/RT 는 같은 값의 다른 표현이다
+    assert result.iplv_kw_per_rt == pytest.approx(3.516 / result.iplv_cop)
 
 
 def test_custom_mixture_matches_the_library_way() -> None:

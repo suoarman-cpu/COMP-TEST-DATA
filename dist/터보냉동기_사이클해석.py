@@ -1145,8 +1145,9 @@ def iplv(
             f"IPLV 는 부하점 {len(IPLV_WEIGHTS)}개가 필요하다 (입력 {len(points)}개)"
         )
 
-    # kW/RT 기준은 가중 조화평균, COP 기준은 가중 산술평균으로 합산한다.
-    kw_per_rt = sum(w * p.kw_per_rt for w, p in zip(IPLV_WEIGHTS, points))
+    # AHRI 551/591: COP 는 가중 산술평균, kW/RT 는 가중 조화평균이다.
+    # 둘은 같은 값의 다른 표현이라 kW/RT = 3.516 / COP 가 성립해야 한다.
+    kw_per_rt = 1.0 / sum(w / p.kw_per_rt for w, p in zip(IPLV_WEIGHTS, points))
     cop = sum(w * p.cop for w, p in zip(IPLV_WEIGHTS, points))
 
     return IplvResult(points=points, iplv_cop=cop, iplv_kw_per_rt=kw_per_rt, medium=medium)

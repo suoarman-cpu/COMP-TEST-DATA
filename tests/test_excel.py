@@ -197,11 +197,11 @@ def test_inputs_are_marked_editable(master) -> None:
     assert ws["B4"].font.color.rgb.endswith("0000FF"), "냉매 칸이 파란색이 아니다"
 
 
-def test_only_calc_sheet_is_visible(master) -> None:
-    """쓰는 사람에게는 계산 시트만 보여야 한다."""
+def test_only_working_sheets_are_visible(master) -> None:
+    """쓰는 사람에게는 계산과 부분부하만 보여야 한다."""
     wb = openpyxl.load_workbook(master)
     visible = [n for n in wb.sheetnames if wb[n].sheet_state == "visible"]
-    assert visible == [CALC], visible
+    assert visible == [CALC, "부분부하"], visible
 
 
 def test_refrigerant_dropdown_lists_all(master) -> None:
