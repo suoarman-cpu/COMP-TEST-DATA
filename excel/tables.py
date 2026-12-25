@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import CoolProp
 
@@ -35,6 +35,7 @@ class PropertyTables:
     h: list[list[float]]             # [행][열]
     s: list[list[float]]
     rho: list[list[float]]
+    sound: list[list[float]] = field(default_factory=list)   # 음속 [m/s]
 
     @property
     def t_min(self) -> float:
@@ -119,8 +120,9 @@ def build(
     h_grid: list[list[float]] = []
     s_grid: list[list[float]] = []
     r_grid: list[list[float]] = []
+    a_grid: list[list[float]] = []
     for dt in superheats:
-        h_row, s_row, r_row = [], [], []
+        h_row, s_row, r_row, a_row = [], [], [], []
         for p in pressures:
             try:
                 state.update(CoolProp.PQ_INPUTS, p * 1000.0, 1.0)
@@ -137,9 +139,18 @@ def build(
                 h_row.append(float("nan"))
                 s_row.append(float("nan"))
                 r_row.append(float("nan"))
+            try:
+                if dt <= 0:
+                    # 포화선 위에서는 음속이 정해지지 않는다. 살짝 띄운다.
+                    state.update(CoolProp.PT_INPUTS, p * 1000.0,
+                                 state.T() + 0.01)
+                a_row.append(state.speed_sound())
+            except Exception:
+                a_row.append(float("nan"))
         h_grid.append(h_row)
         s_grid.append(s_row)
         r_grid.append(r_row)
+        a_grid.append(a_row)
 
     return PropertyTables(
         refrigerant=refrigerant,
@@ -149,6 +160,7 @@ def build(
         h=h_grid,
         s=s_grid,
         rho=r_grid,
+        sound=a_grid,
     )
 
 

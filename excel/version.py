@@ -8,10 +8,11 @@
 from __future__ import annotations
 
 #: 현재 리비전
-REVISION = 12
+REVISION = 13
 
 #: 리비전별로 무엇이 바뀌었는지. 최신이 위.
 CHANGELOG = [
+    (13, "2026-12-25", "엑셀에서 선도 제목과 축 이름이 그림에 겹치던 것을 고쳤다"),
     (12, "2026-12-24", "물성표를 촘촘히 해 계산 오차를 0.1% 안으로 줄였다"),
     (11, "2026-12-24", "냉매에 R513B 를 넣었다 (모두 5종)"),
     (10, "2026-12-24", "비체적·온도 숫자를 읽기 좋은 자리로 옮기고, R513A "
@@ -37,3 +38,17 @@ def revision_label() -> str:
     """머리말에 찍을 문구."""
     date = next(d for n, d, _ in CHANGELOG if n == REVISION)
     return f"Rev. {REVISION}  ({date})"
+
+
+#: 임펠러 설계 파일의 리비전 (사이클 계산서와 따로 센다)
+IMPELLER_REVISION = 1
+
+IMPELLER_CHANGELOG = [
+    (1, "2026-12-25", "첫 판 — 사이클 계산에 이어 1단·2단 임펠러 치수를 구한다"),
+]
+
+
+def impeller_label() -> str:
+    """임펠러 시트 머리말에 찍을 문구."""
+    date = next(d for n, d, _ in IMPELLER_CHANGELOG if n == IMPELLER_REVISION)
+    return f"Rev. {IMPELLER_REVISION}  ({date})"

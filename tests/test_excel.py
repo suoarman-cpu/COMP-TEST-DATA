@@ -498,3 +498,10 @@ def test_formula_nesting_is_within_excel_limit(master) -> None:
                     elif ch == ")":
                         depth -= 1
     assert worst <= 64, f"중첩이 {worst}단이다"
+
+
+def test_titles_do_not_cover_the_plot(master) -> None:
+    """제목·축 이름에 overlay=0 이 적혀 있어야 한다. 없으면 엑셀은 겹쳐 그린다."""
+    chart = openpyxl.load_workbook(master)[CALC]._charts[0]
+    for title in (chart.title, chart.x_axis.title, chart.y_axis.title):
+        assert title.overlay is False

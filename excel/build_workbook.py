@@ -298,7 +298,9 @@ def inverse_dt(sheet: str, target_ref: str, p_ref: str, ci_ref: str,
         # INDEX(..):INDEX(..) 로 잡으면 해석의 여지가 없다.
         col = (f"INDEX({blk},1,{col_expr}):"
                f"INDEX({blk},{n_rows},{col_expr})")
-        i = f"MIN(MATCH({target_ref},{col},1),{n_rows - 1})"
+        # 포화선 바로 옆이면 이웃 압력 열에서는 목표값이 표 첫 줄보다 작을
+        # 수 있다. MATCH 가 #N/A 를 내므로 첫 구간으로 이어서 잡는다.
+        i = f"MIN(IFERROR(MATCH({target_ref},{col},1),1),{n_rows - 1})"
         v0, v1 = f"INDEX({col},{i})", f"INDEX({col},{i}+1)"
         s0, s1 = f"INDEX({ds},{i})", f"INDEX({ds},{i}+1)"
         return f"({s0}+({target_ref}-{v0})/({v1}-{v0})*({s1}-{s0}))"
@@ -825,6 +827,19 @@ LINE_STYLE = {
 }
 
 
+def tidy_titles(chart, size: int = 1400) -> None:
+    """제목이 그림을 덮지 않게 하고 모서리를 각지게 한다.
+
+    overlay 를 안 적으면 엑셀은 제목과 축 이름을 그림 위에 겹쳐 놓는다.
+    LibreOffice 는 겹치지 않게 그려 주므로 리브레 화면으로는 못 알아챈다.
+    """
+    chart.title.tx.rich.p[0].r[0].rPr = CharacterProperties(sz=size, b=True)
+    for t in (chart.title, chart.x_axis.title, chart.y_axis.title):
+        if t is not None:
+            t.overlay = False
+    chart.roundedCorners = False
+
+
 def add_ph_chart(calc_ws, n_points: int) -> None:
     """계산 시트에 P-h 선도를 붙인다."""
     chart = ScatterChart()
@@ -930,6 +945,7 @@ def add_ph_chart(calc_ws, n_points: int) -> None:
     # 범례는 없앤다. 숫자가 선 위에 적혀 있으니 군더더기인 데다, 계열이
     # 80 개라 범례를 켜면 그림의 절반을 잡아먹는다.
     chart.legend = None
+    tidy_titles(chart)
 
     # 결과 바로 옆에 붙인다. 입력칸(B~D)을 가리지 않으면서 한 화면에 들어온다.
     calc_ws.add_chart(chart, "F6")
@@ -958,8 +974,12 @@ def check_formula_lengths(wb: Workbook) -> list[tuple[str, str, int]]:
 
 
 def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
-                   path: str) -> str:
-    """냉매 여러 개를 담은 계산서 하나를 만든다."""
+                   path: str, extra=None) -> str:
+    """냉매 여러 개를 담은 계산서 하나를 만든다.
+
+    extra(wb, lk, tabs) 를 주면 저장 직전에 불러, 시트를 덧붙일 수 있다
+    (임펠러 설계 파일이 이 사이클 계산서 위에 얹힌다).
+    """
     wb = Workbook()
     wb.remove(wb.active)
     calc = wb.create_sheet(S_CALC)
@@ -983,6 +1003,8 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
     for name in (S_LOOK, S_CONF, S_SAT, S_H, S_S, S_D, S_CHART, S_LINES):
         wb[name].sheet_state = "hidden"
     wb.active = 0
+    if extra is not None:
+        extra(wb, lk, tabs)
 
     # 저장하기 전에 수식 길이를 본다. 한도를 넘긴 파일은 엑셀에서 조용히
     # 망가지므로 (리브레는 멀쩡히 돈다) 아예 내보내지 않는다.
