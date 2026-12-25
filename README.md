@@ -340,7 +340,7 @@ python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev
 ## 6-3. 임펠러 기본설계
 
 ```bash
-python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev1.xlsx
+python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev2.xlsx
 ```
 
 사이클 계산서에 `[임펠러]` 시트를 얹은 별도 파일이다. 사이클이 단마다
@@ -352,6 +352,11 @@ python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설�
 - 계산식은 `turbochiller/impeller.py`. 공개된 실제 임펠러(에카르트 O)의
   실측 일을 1.4% 오차로 재현한다 (`tests/test_impeller.py`)
 - 단효율은 입력이다. 효율·서징·초킹은 예측하지 않는다
+
+같은 파일의 `[시험비교]` 시트는 측정값(냉수 유량·온도, 각 단 압력·온도,
+소비전력)으로 단열효율·유량·COP 를 거꾸로 구해 설계와 견준다. 계측기
+오차가 효율을 얼마나 흔드는지, 열수지가 맞는지도 함께 본다
+(`turbochiller/testdata.py`). 처음 들어 있는 값은 예시다.
 
 ## 7. 범위
 

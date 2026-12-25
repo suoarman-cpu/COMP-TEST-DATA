@@ -116,8 +116,8 @@ def test_sheet_matches_engine(workbook, tmp_path, refrigerant, rpm,
                 getattr(res, attr), rel=0.005), attr
 
 
-def test_impeller_file_shows_two_sheets(workbook) -> None:
+def test_impeller_file_shows_only_working_sheets(workbook) -> None:
     wb = openpyxl.load_workbook(workbook)
     assert [n for n in wb.sheetnames
-            if wb[n].sheet_state == "visible"] == ["계산", "임펠러"]
+            if wb[n].sheet_state == "visible"] == ["계산", "임펠러", "시험비교"]
     assert len(wb["임펠러"]._charts) == 2

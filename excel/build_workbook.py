@@ -840,10 +840,15 @@ def tidy_titles(chart, size: int = 1400) -> None:
     chart.roundedCorners = False
 
 
-def add_ph_chart(calc_ws, n_points: int) -> None:
-    """계산 시트에 P-h 선도를 붙인다."""
+def add_ph_chart(calc_ws, n_points: int, anchor: str = "F6",
+                 title: str = "P-h 선도", overlay=None) -> None:
+    """시트에 P-h 선도를 붙인다.
+
+    overlay=(시트, h 열, P 열, 첫 행, 끝 행) 를 주면 사이클 하나를 주황
+    점선으로 겹쳐 그린다 (설계와 시험 비교용).
+    """
     chart = ScatterChart()
-    chart.title = "P-h 선도"
+    chart.title = title
     chart.style = 2
     chart.x_axis.title = "엔탈피 h [kJ/kg]"
     chart.y_axis.title = "압력 P [kPa]"
@@ -905,6 +910,18 @@ def add_ph_chart(calc_ws, n_points: int) -> None:
         series(CYCLE_C0, CYCLE_C0 + 1, len(CYCLE_ORDER), "사이클",
                "C0008C", 26000, None, True))
 
+    if overlay is not None:
+        o_ws, h_col, p_col, r0, r1 = overlay
+        ser = Series(Reference(o_ws, min_col=p_col, min_row=r0, max_row=r1),
+                     Reference(o_ws, min_col=h_col, min_row=r0, max_row=r1),
+                     title="시험")
+        ser.graphicalProperties.line = LineProperties(
+            solidFill="FF8C00", w=26000, prstDash="dash")
+        ser.marker = Marker(symbol="diamond", size=6)
+        ser.marker.graphicalProperties = GraphicalProperties(solidFill="FF8C00")
+        ser.smooth = False
+        chart.series.append(ser)
+
     # 선 위에 숫자를 직접 붙인다. 범례로 빼면 어느 선이 몇 도인지 알 수가
     # 없다 — 실제 P-h 선도가 그러듯 온도와 건도를 선 옆에 적는다.
     # 한 점짜리 계열에 '계열 이름 표시' 를 켜는 방식이라야 엑셀과
@@ -948,7 +965,7 @@ def add_ph_chart(calc_ws, n_points: int) -> None:
     tidy_titles(chart)
 
     # 결과 바로 옆에 붙인다. 입력칸(B~D)을 가리지 않으면서 한 화면에 들어온다.
-    calc_ws.add_chart(chart, "F6")
+    calc_ws.add_chart(chart, anchor)
 
 
 #: 엑셀의 수식 한 칸 길이 한도. 넘으면 엑셀이 파일을 열면서 그 수식을

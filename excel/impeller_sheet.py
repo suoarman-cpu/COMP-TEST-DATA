@@ -96,8 +96,8 @@ def _density(lk: Lookup, name: str, h_ref: str, p_ref: str) -> tuple[str, str]:
     return t, t.replace("!H", "!J")
 
 
-def add_impeller(wb, lk: Lookup, tabs) -> None:
-    """임펠러 시트와 그 뒷계산 시트를 붙인다."""
+def add_impeller(wb, lk: Lookup, tabs) -> Sheet:
+    """임펠러 시트와 그 뒷계산 시트를 붙인다. 줄 이름표를 돌려준다."""
     _grid_sheet(wb, S_A, tabs, lambda t: t.sound, "음속 [m/s]")
     ws = wb.create_sheet(S_IMP, 1)
     it = wb.create_sheet(S_ITER)
@@ -408,6 +408,7 @@ def add_impeller(wb, lk: Lookup, tabs) -> None:
         wb[s].sheet_state = "hidden"
     wb.active = wb.sheetnames.index(S_IMP)
     wb[S_CALC].sheet_view.tabSelected = False
+    return sh
 
 
 # ---------------------------------------------------------------------------

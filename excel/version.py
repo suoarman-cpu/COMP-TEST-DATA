@@ -41,9 +41,10 @@ def revision_label() -> str:
 
 
 #: 임펠러 설계 파일의 리비전 (사이클 계산서와 따로 센다)
-IMPELLER_REVISION = 1
+IMPELLER_REVISION = 2
 
 IMPELLER_CHANGELOG = [
+    (2, "2026-12-25", "시험비교 시트 추가 — 측정값으로 효율을 거꾸로 구해 설계와 견준다"),
     (1, "2026-12-25", "첫 판 — 사이클 계산에 이어 1단·2단 임펠러 치수를 구한다"),
 ]
 
