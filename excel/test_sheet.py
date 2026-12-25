@@ -9,7 +9,8 @@ from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from turbochiller.testdata import RHO_CP_CHILLED, RHO_CP_COOLING
+from turbochiller.cycle import KW_PER_RT
+from turbochiller.testdata import WATER_CP, WATER_DENSITY
 
 from .build_workbook import (BLUE, BOX, FONT, INPUT_FILL, NOTE, S_CALC,
                              Lookup, _put, add_ph_chart)
@@ -43,6 +44,12 @@ MEASURED = [
     ("tc2", "냉각수 출구온도", 40.0, "°C", "", False),
 ]
 M0 = 15                                 # 측정값 첫 줄
+
+
+def _poly(coef: tuple[float, ...], x: str) -> str:
+    """다항식 수식. 첫 항이 양수라 음수 제곱 문제가 생기지 않는다."""
+    return "(" + "".join(f"{c:+.12f}".rstrip("0") + (f"*{x}^{k}" if k else "")
+                         for k, c in enumerate(coef)).lstrip("+") + ")"
 
 
 def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
@@ -83,8 +90,10 @@ def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
         sh.name(key + "#", r, "BB")
     r = M0 + len(MEASURED)
     for key, name, v, unit, fmt, desc in (
-            ("dt", "온도계 오차", 0.2, "K", "0.00", "효율이 얼마나 흔들리는지 계산합니다"),
-            ("dp", "압력계 오차", 0.005, "", "0.0%", "읽은 값 기준")):
+            ("dt", "온도계 오차", 0.2, "K", "0.00",
+             "예시값. 쓰는 계측기의 성적서 값을 넣으세요"),
+            ("dp", "압력계 오차", 0.005, "", "0.0%",
+             "예시값. 읽은 값 기준. 성적서 값을 넣으세요")):
         _put(ws, f"A{r}", name)
         _put(ws, f"B{r}", v, BLUE, fmt, INPUT_FILL)
         ws[f"B{r}"].border = BOX
@@ -146,12 +155,17 @@ def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
     aux("hg", "중간압 포화증기", "=" + lk.sat("시험 hg(Tm)", 1, 4,
                                           sh.addr["tm"][0]))
     aux("x", "이코노마이저 유량비", "=([h5]-[h7])/([hg]-[h5])")
-    aux("qe", "냉동능력", f"=[fw#]/3600*{RHO_CP_CHILLED:.4f}*([tw1#]-[tw2#])")
+    # 물 물성은 AHRI 551/591 식 37·38, 밀도는 입구온도, 비열은 평균온도에서
+    aux("twm", "냉수 평균온도", "=([tw1#]+[tw2#])/2")
+    aux("qe", "냉동능력", f"=[fw#]/3600*{_poly(WATER_DENSITY, '[tw1#]')}*"
+        f"{_poly(WATER_CP, '[twm]')}*([tw1#]-[tw2#])")
+    aux("tcm", "냉각수 평균온도", '=IF(COUNT([tc1#],[tc2#])=2,([tc1#]+[tc2#])/2,"")')
     aux("m1", "1단 유량", "=[qe]/([h_1]-[h7])")
     aux("m2", "2단 유량", "=[m1]*(1+[x])")
     aux("work", "냉매가 받은 일", "=[m1]*[work1]+[m2]*[work2]")
     aux("qc", "응축 열량 (냉각수)", f'=IF(COUNT([fc#],[tc1#],[tc2#])=3,[fc#]/3600*'
-        f'{RHO_CP_COOLING:.4f}*([tc2#]-[tc1#]),"")')
+        f"{_poly(WATER_DENSITY, '[tc1#]')}*{_poly(WATER_CP, '[tcm]')}"
+        '*([tc2#]-[tc1#]),"")')
     for k in "12":
         d2 = imp.addr["d2"][int(k) - 1]
         aux(f"u{k}", f"{k}단 주속", f"=PI()*{d2}/1000*[rpm#]/60")
@@ -224,8 +238,9 @@ def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
                        "F": "벗어나면"})
     r += 2
     checks = [
-        ("열수지 오차", 'IF([qc]="","측정 없음",([qc]-[qe]-[work])/[qc])', "±5%",
-         "ABS({v})<=0.05", "", "유량계나 온도계를 의심하세요", "0.0%"),
+        ("열수지 오차", 'IF([qc]="","측정 없음",([qc]-[qe]-[work])/[qc])', "±AHRI 허용차",
+         "ABS({v})<=0.035+0.0833/([tw1#]-[tw2#])", "",
+         "유량계나 온도계를 의심하세요. 기준은 AHRI 표 7 냉동능력 허용차 (5 K 이면 5.2%)", "0.0%"),
         ("냉매 일 ÷ 소비전력", "[work]/[pw#]", "75~98%", "AND({v}>=0.75,{v}<=0.98)",
          "", "100%를 넘으면 물리적으로 불가능합니다. 측정이 틀렸습니다", "0.0%"),
         ("1단 흡입 과열도", "[t1]-[te]", "0.5 이상", "{v}>=0.5", "K",
@@ -244,8 +259,8 @@ def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
         sh.put(f"B{r}", f'=IF([ready],IFERROR({f},""),"")', 0, fmt, BOLD)
         _put(ws, f"C{r}", limit, NOTE)
         ok = rule.replace("{v}", f"B{r}")
-        ws[f"D{r}"] = f'=IF(ISNUMBER(B{r}),IF({ok},"정상","확인"),"-")'
-        ws[f"D{r}"].font = BOLD
+        sh.put(f"D{r}", f'=IF(ISNUMBER(B{r}),IF({ok},"정상","확인"),"-")', 0,
+               "@", BOLD)
         ws[f"D{r}"].alignment = Alignment(horizontal="center")
         _put(ws, f"E{r}", unit, NOTE)
         _put(ws, f"F{r}", desc, NOTE)
@@ -259,7 +274,7 @@ def add_test_sheet(wb, lk: Lookup, imp: Sheet) -> None:
                        "F": "설명"})
     r += 2
     for name, f, cell, unit, desc, fmt in (
-            ("냉동능력", "[qe]/3.516", "B16", "RT", "", "0.0"),
+            ("냉동능력", f"[qe]/{KW_PER_RT}", "B16", "RT", "", "0.0"),
             ("냉수 입구온도", "[tw1#]", "B17", "°C", "", "0.0"),
             ("냉수 출구온도", "[tw2#]", "B18", "°C", "", "0.0"),
             ("증발기 approach", "[tw2#]-[te]", "B19", "K",

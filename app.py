@@ -276,8 +276,8 @@ def main() -> None:
                         [
                             {
                                 "부하 [%]": round(p.load * 100),
-                                "냉각 입구 [°C]": p.condition.medium_in,
-                                "응축온도 [°C]": p.condition.t_cond,
+                                "냉각 입구 [°C]": p.medium_in,
+                                "응축온도 [°C]": p.t_cond,
                                 "능력 [kW]": round(p.result.qe, 1),
                                 "입력전력 [kW]": round(p.result.input_power, 2),
                                 "COP": round(p.cop, 3),
@@ -293,7 +293,7 @@ def main() -> None:
                 c[0].metric("IPLV (COP 기준)", f"{r.iplv_cop:.3f}")
                 c[1].metric("IPLV (kW/RT 기준)", f"{r.iplv_kw_per_rt:.4f}")
                 st.caption(
-                    "부분부하 단열효율은 가정값이다 (standards.default_part_load_efficiency). "
+                    "부분부하 효율은 ASHRAE 90.1 부속서 J 의 대표 곡선이다. 압축기 전력만 넣었다. "
                     "실측 성능곡선이 있으면 그 함수를 바꿔 쓰면 된다."
                 )
 

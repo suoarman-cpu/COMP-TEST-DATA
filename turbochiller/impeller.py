@@ -48,17 +48,24 @@ class StageGeometry:
 
 @dataclass
 class Assumptions:
-    """예비설계 가정. 통상값이며 실제 기계 자료가 있으면 바꾼다."""
+    """예비설계 가정. 실제 기계 자료가 있으면 바꾼다.
 
-    specific_speed: float = 0.70        # 목표 비속도 (무차원)
-    phi2: float = 0.28                  # 목표 출구 유량계수 Cm2/U2
-    beta2b: float = 40.0
-    blades: float = 16.0
-    hub_ratio: float = 0.35             # 허브 지름 / 흡입구 지름
-    parasitic: float = 0.04             # 외부손실 (원판마찰·재순환·누설)
-    impeller_loss_share: float = 0.50   # 단 손실 중 임펠러 안에서 생기는 몫
-    inlet_blockage: float = 0.02
-    exit_blockage: float = 0.08
+    근거
+      N1 NASA TN D-6729 (1972)  원심압축기 최고효율 형상과 비속도
+      N2 NASA TM X-71719 (1975) 압력비 4.08 압축기 설계
+      N3 NASA TP-1091 (1977)    후곡 임펠러 설계·시험
+      N4 NASA TM-2009-215585    평균선 해석법
+    """
+
+    specific_speed: float = 0.70        # 목표 비속도. N1 그림 3 의 고효율 구간
+    alpha2: float = 70.0                # 목표 출구 흐름각 [°]. N2 8쪽
+    beta2b: float = 30.0                # N2 7쪽 : 효율과 운전범위가 가장 좋았던 값
+    blades: float = 18.0                # N2 8쪽
+    hub_ratio: float = 0.30             # 허브 / 흡입구 지름. N1 그림 6
+    parasitic: float = 0.04             # 외부손실. N1 식 B34·B35 로 확인한다
+    impeller_loss_share: float = 0.50   # 단 손실 중 임펠러 몫. N2 표 2
+    inlet_blockage: float = 0.02        # N4
+    exit_blockage: float = 0.10         # N3 그림 4
 
 
 @dataclass
@@ -108,8 +115,30 @@ class StageResult:
 
 
 def wiesner_slip(beta2b_deg: float, blades: float) -> float:
-    """비스너 미끄럼 계수. 흐름은 깃을 따라 끝까지 돌지 않고 조금 처진다."""
+    """비스너 미끄럼 계수 (NASA TN D-6729 식 B4 와 같다)."""
     return 1.0 - math.sqrt(math.cos(math.radians(beta2b_deg))) / blades ** 0.7
+
+
+#: 냉매 증기의 점도 [Pa·s]. CoolProp 값(흡입 조건)은 R1234ze(E)·R134a·R1234yf
+#: 에서 1.10~1.30e-5 이고, 손실식에 0.2 제곱으로만 들어가 영향이 작다.
+VAPOR_VISCOSITY = 1.2e-5
+
+
+def external_loss(r: "StageResult", mass_flow: float,
+                  viscosity: float = VAPOR_VISCOSITY) -> float:
+    """재순환 + 원판마찰이 임펠러 일에서 차지하는 비율.
+
+    NASA TN D-6729 식 B28(확산계수), B34(재순환), B35(원판마찰).
+    누설은 이 식에 들어 있지 않다.
+    """
+    rd, q = r.d1s / r.d2, r.ctheta2 / r.u2
+    df = 0.3 + 0.75 * q / (r.w1s / r.u2 * (
+        r.blades / math.pi * (1 - rd) + 2 * rd))
+    recirculation = 0.02 * math.sqrt(r.ctheta2 / r.cm2) * df ** 2 * r.u2 ** 2
+    reynolds = mass_flow / (viscosity * r.d1s / 1000.0)
+    disk = (0.01356 * r.rho2 / (mass_flow * reynolds ** 0.2)
+            * r.u2 ** 3 * (r.d2 / 1000.0) ** 2)
+    return (recirculation + disk) / (r.u2 * r.ctheta2)
 
 
 def _pressure_on_isentrope(ref: str, s: float, h: float,
@@ -161,10 +190,12 @@ def analyse_stage(duty: StageDuty, rpm: float,
     z = g.blades if g.blades is not None else a.blades
     tan_b = math.tan(math.radians(beta))
     slip = wiesner_slip(beta, z)
+    # 목표 흐름각이 되는 출구 유량계수 : tan(α2) = (σ − φ·tanβ)/φ
+    phi_goal = slip / (math.tan(math.radians(a.alpha2)) + tan_b)
     w_req = req["w"] * 1000.0                                 # [J/kg]
 
-    # --- 외경 : 목표 출구 유량계수에서 필요한 일을 하는 크기 ---
-    u2_rec = math.sqrt(w_req / ((1 + a.parasitic) * (slip - a.phi2 * tan_b)))
+    # --- 외경 : 목표 출구 흐름각에서 필요한 일을 하는 크기 ---
+    u2_rec = math.sqrt(w_req / ((1 + a.parasitic) * (slip - phi_goal * tan_b)))
     d2_rec = 2.0 * u2_rec / omega * 1000.0
     d2 = g.d2 if g.d2 is not None else d2_rec
     u2 = omega * d2 / 2000.0
@@ -182,7 +213,7 @@ def analyse_stage(duty: StageDuty, rpm: float,
     # --- 출구 폭 : 그 외경에서 헤드가 딱 맞는 폭 ---
     mu_req = w_req / ((1 + a.parasitic) * u2 ** 2)
     phi_t = (min(0.50, max(0.10, (slip - mu_req) / tan_b)) if tan_b > 0.01
-             else a.phi2)
+             else phi_goal)
     rho_t = exit_state(phi_t * u2)[3]
     area = duty.mass_flow / (rho_t * phi_t * u2 * (1 - a.exit_blockage))
     b2_rec = area / (math.pi * d2 / 1000.0) * 1000.0

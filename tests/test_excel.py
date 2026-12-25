@@ -198,10 +198,10 @@ def test_inputs_are_marked_editable(master) -> None:
 
 
 def test_only_working_sheets_are_visible(master) -> None:
-    """쓰는 사람에게는 계산과 부분부하만 보여야 한다."""
+    """쓰는 사람에게는 계산·부분부하·근거만 보여야 한다."""
     wb = openpyxl.load_workbook(master)
     visible = [n for n in wb.sheetnames if wb[n].sheet_state == "visible"]
-    assert visible == [CALC, "부분부하"], visible
+    assert visible == [CALC, "부분부하", "근거"], visible
 
 
 def test_refrigerant_dropdown_lists_all(master) -> None:

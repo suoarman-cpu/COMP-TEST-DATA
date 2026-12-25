@@ -1,7 +1,8 @@
 """부분부하 시트 — 네 부하에서 사이클을 다시 풀어 IPLV 를 구한다.
 
-계산식은 turbochiller/standards.py 의 iplv() 와 같다. 사이클 식은 [계산]
-시트와 같고, 부하마다 한 열씩 네 번 푼다.
+계산식은 turbochiller/standards.py 의 iplv() 와 같다. 100% 부하는 [계산]
+시트 그대로다. 나머지 부하의 COP 는 ASHRAE 90.1 부속서 J 의 곡선으로 구하거나,
+'직접 입력' 을 고르면 넣은 효율로 사이클을 다시 풀어 구한다.
 """
 
 from __future__ import annotations
@@ -13,11 +14,12 @@ from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.marker import Marker
 from openpyxl.chart.shapes import GraphicalProperties
 from openpyxl.drawing.line import LineProperties
-from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from turbochiller.standards import AIR_COOLED, IPLV_WEIGHTS, WATER_COOLED
+from turbochiller.cycle import KW_PER_RT
+from turbochiller.standards import (ASHRAE_CURVES, CURVE_ENTERING, CURVE_LWT,
+                                    IPLV_WEIGHTS, LOADS)
 
 from .build_workbook import (BLACK, BLUE, BOX, FONT, INPUT_FILL, NOTE, S_CALC,
                              Lookup, _put, tidy_titles)
@@ -74,63 +76,71 @@ def add_partload(wb, lk: Lookup) -> None:
     ax.column_dimensions["A"].width = 30
     ws["A1"] = "부분부하 성능과 IPLV"
     ws["A1"].font = Font(name=FONT, size=16, bold=True)
-    _put(ws, "A2", "냉매·용량·냉수온도·정격효율은 [계산] 시트에서 가져옵니다", NOTE)
-    _put(ws, "A3", "부분부하 효율은 가정값입니다. 실제 기계 값을 아시면 파란 칸에 "
-         "넣으세요", Font(name=FONT, size=9, bold=True, color="C00000"))
+    _put(ws, "A2", "100% 부하는 [계산] 시트 값 그대로입니다. 온도와 가중치는 "
+         "AHRI 551/591-2026 [A1]", NOTE)
+    _put(ws, "A3", "곡선은 규격이 준 대표 성능이지 이 기계의 성능이 아닙니다. "
+         "실측이나 예측 효율이 있으면 '직접 입력' 을 쓰세요",
+         Font(name=FONT, size=9, bold=True, color="C00000"))
     c = f"'{S_CALC}'!"
+    p = f"'{S_PART}'!"
+    water, direct, path_a = (f'{p}$B$14="수냉"', f'{p}$B$15="직접 입력"',
+                             f'{p}$B$16="Path A"')
 
-    # ------------------------------------------------ 조건
-    _bar(ws, 12, "조건 — 파란 칸을 비워 두면 표준값을 씁니다")
-    _put(ws, "A13", "냉각 방식", BOLD)
-    _put(ws, "B13", "공랭", Font(name=FONT, size=11, bold=True, color="0000FF"),
-         None, INPUT_FILL)
-    ws["B13"].border = BOX
-    _put(ws, "G13", "공랭 또는 수냉을 고르면 표준 온도가 바뀝니다", NOTE)
-    dv = DataValidation(type="list", formula1='"공랭,수냉"', allow_blank=False)
-    ws.add_data_validation(dv)
-    dv.add(ws["B13"])
-    row(ws, 14, "load", "부하율", lambda k: AIR_COOLED[k].load, "", "", "0%", BOLD)
-    row(ws, 15, "weight", "IPLV 가중치", lambda k: IPLV_WEIGHTS[k], "",
-        "AHRI 551/591. 1년 중 그 부하로 도는 비중에서 나온 값", "0%")
-
-    def by_medium(name: str):
-        return lambda k: (f"=IF('{S_PART}'!$B$13=\"수냉\","
-                          f"{getattr(WATER_COOLED[k], name):g},"
-                          f"{getattr(AIR_COOLED[k], name):g})")
-
-    options = [
-        ("tin", "냉각 입구온도", by_medium("medium_in"), "°C",
-         "공랭은 외기, 수냉은 냉각수", "0.0"),
-        ("app_c", "응축기 approach", by_medium("approach"), "K",
-         "부하가 줄면 보통 작아집니다", "0.0"),
-        ("app_e", "증발기 approach", f"={c}$B$19", "K",
-         "비우면 정격값 그대로 (안전한 쪽 가정)", "0.0"),
-        ("eta1", "1단 단열효율", f"=MAX(0.25,{c}$B$25*[factor])", "",
-         "비우면 정격 × (1 − 0.45·(1−부하)²)", "0.0%"),
-        ("eta2", "2단 단열효율", f"=MAX(0.25,{c}$B$26*[factor])", "", "", "0.0%"),
-        ("wire", "wire-to-shaft 효율", f"={c}$B$27", "",
-         "비우면 정격값. 저부하에서는 실제로 더 떨어집니다", "0.0%"),
-    ]
-    row(ax, 3, "factor", "가정 효율 보정", "=1-0.45*(1-[load])^2", fmt="0.0000")
-    for i, (key, name, std, unit, desc, fmt) in enumerate(options):
-        r = 17 + i
-        row(ax, 4 + i, key + "#std", f"표준 {name}", std, fmt=fmt)
-        _put(ws, f"A{r}", f"{name} 지정")
-        _put(ws, f"F{r}", unit, NOTE)
+    # ------------------------------------------------ 선택
+    _bar(ws, 13, "선택 — 파란 칸만 고치세요")
+    for r, name, value, choices, desc in (
+            (14, "냉각 방식", "공랭", "공랭,수냉",
+             "수냉이면 [계산] 시트의 냉각 입구온도와 approach 도 수냉 값으로 바꾸세요"),
+            (15, "부분부하 효율", "ASHRAE 곡선", "ASHRAE 곡선,직접 입력",
+             "곡선: ASHRAE 90.1 부속서 J [S1] / 직접 입력: 아래 표의 값"),
+            (16, "곡선 종류", "Path B", "Path A,Path B",
+             "Path A = 정격 효율 위주, Path B = 부분부하 효율 위주(인버터형) [S1]"),
+            (17, "보조전력 (100%)", None, None,
+             "팬·제어·오일펌프. AHRI 의 COP 에는 들어갑니다. 비우면 압축기 전력만 [A1]")):
+        _put(ws, f"A{r}", name, BOLD)
+        _put(ws, f"B{r}", value, Font(name=FONT, size=10, bold=True,
+                                      color="0000FF"), "0.0", INPUT_FILL)
+        ws[f"B{r}"].border = BOX
         _put(ws, f"G{r}", desc, NOTE)
-        where[key + "#in"] = (S_PART, r)
-        for col in COLS:
-            _put(ws, f"{col}{r}", None, BLUE, fmt, INPUT_FILL)
+        if choices:
+            dv = DataValidation(type="list", formula1=f'"{choices}"',
+                                allow_blank=False)
+            ws.add_data_validation(dv)
+            dv.add(ws[f"B{r}"])
+    _put(ws, "F17", "kW", NOTE)
+
+    # ------------------------------------------------ 직접 입력
+    _bar(ws, 19, "직접 입력 — '직접 입력' 을 골랐을 때만 씁니다. 다섯 줄을 다 채우세요")
+    heads(20, "설명")
+    options = [
+        ("eta1", "1단 단열효율", f"={c}$B$25", "", "시험값 또는 성능 예측값", "0.0%"),
+        ("eta2", "2단 단열효율", f"={c}$B$26", "", "", "0.0%"),
+        ("wire", "wire-to-shaft 효율", f"={c}$B$27", "",
+         "모터·인버터 효율. 저부하에서 떨어집니다", "0.0%"),
+        ("app_c", "응축기 approach", f"={c}$B$22*[load]", "K", "", "0.0"),
+        ("app_e", "증발기 approach", f"={c}$B$19*[load]", "K", "", "0.0"),
+        ("aux", "보조전력", f"={p}$B$17+0", "kW", "비우면 0 으로 봅니다", "0.0"),
+    ]
+    for i, (key, name, std, unit, desc, fmt) in enumerate(options):
+        r = 21 + i
+        row(ws, r, key + "#in", f"{name} 입력",
+            lambda k, f=std: f if k == 0 else None, unit, desc, fmt)
+        for col in COLS[1:]:
+            ws[f"{col}{r}"].fill = INPUT_FILL
             ws[f"{col}{r}"].border = BOX
-        row(ws, 25 + i, key, f"{name}",
-            f'=IF([{key}#in]="",[{key}#std],[{key}#in])', unit, "", fmt)
-    heads(16, "설명")
-    _bar(ws, 23, "실제로 쓰인 조건")
-    heads(24)
+    # 다 채운 부하만 직접 입력으로 푼다. 빈 칸은 0 이 아니라 "입력 필요" 다.
+    row(ax, 3, "use", "직접 입력으로 푸나", lambda k: 0 if k == 0 else (
+        f"=IF(AND({direct},COUNT({p}{COLS[k]}$21:{COLS[k]}$25)=5),1,0)"), fmt="0")
+    row(ax, 4, "ok", "답을 낼 수 있나", lambda k: 1 if k == 0 else (
+        f"=IF(AND({direct},[use]=0),0,1)"), fmt="0")
+    for i, (key, name, std, _u, _d, fmt) in enumerate(options):
+        row(ax, 5 + i, key, name,
+            lambda k, key=key, f=std: f if k == 0
+            else f"=IF([use]=1,[{key}#in],{f[1:]})", fmt=fmt)
 
     # ------------------------------------------------ 사이클 (숨은 시트)
     _put(ax, "A1", "부분부하 뒷계산 — 고치지 마세요", Font(name=FONT, size=12, bold=True))
-    n = 12
+    n = 13
 
     def aux(key: str, label: str, formula, fmt: str = "0.0000") -> None:
         nonlocal n
@@ -144,9 +154,12 @@ def add_partload(wb, lk: Lookup) -> None:
             return [lambda k, j=j: "=" + out[k][j] for j in range(len(out[0]))]
         return lambda k: "=" + out[k]
 
-    tag = [f"부분부하{int(x.load * 100)}% " for x in AIR_COOLED]
+    tag = [f"부분부하{int(x * 100)}% " for x in LOADS]
+    aux("tin#", "냉각 입구온도", lambda k: f"={c}$B$21" if k == 0 else (
+        f"=IF({water},IF([load]>0.5,2*({c}$B$21-19)*([load]-0.5)+19,19),"
+        f"IF([load]>0.3125,16/11*({c}$B$21-13)*([load]-0.3125)+13,13))"))
     aux("te", "증발온도", f"={c}$B$18-[app_e]")
-    aux("tc", "응축온도", "=[tin]+[app_c]")
+    aux("tc", "응축온도", "=[tin#]+[app_c]")
     aux("pe", "증발압력", look(lambda k: lk.sat(tag[k] + "Pe", 1, 2, at("te", k))))
     aux("pc", "응축압력", look(lambda k: lk.sat(tag[k] + "Pc", 1, 2, at("tc", k))))
     aux("pm", "중간압", "=SQRT([pe]*[pc])")
@@ -183,92 +196,175 @@ def add_partload(wb, lk: Lookup) -> None:
     t4 = look(lambda k: lk.temp_from_enthalpy(tag[k] + "상태4", at("h4", k),
                                               at("pc", k)))
     aux("t4", "2단 토출온도", t4[0])
-    aux("qe", "냉동능력 kW", f"={c}$B$16*3.516*[load]")
+    aux("qe", "냉동능력 kW", f"={c}$B$16*{KW_PER_RT}*[load]")
     aux("m1", "1단 유량", "=[qe]/([h9]-[h7])")
     aux("shaft", "축동력", "=[m1]*([w1]+(1+[x])*[w2])")
     aux("head", "두 단 단열 헤드 합", "=[h2s]-[h1]+[h4s]-[h3]")
 
+    # ------------------------------------------------ ASHRAE 곡선 (숨은 시트)
+    keys = [("air", "A"), ("air", "B"), ("water", "A"), ("water", "B")]
+
+    def pick(value) -> str:
+        """고른 냉각 방식과 Path 의 값을 돌려주는 식."""
+        aa, ab, wa, wb_ = (repr(value(ASHRAE_CURVES[k])) for k in keys)
+        return f"IF({water},IF({path_a},{wa},{wb_}),IF({path_a},{aa},{ab}))"
+
+    names = {"et": ("eir_t", 6), "ct": ("cap_t", 6), "pl": ("eir_plr", 4)}
+    coef = {}
+    r = n + 1
+    _put(ax, f"A{r}", "ASHRAE 90.1 부속서 J 곡선 계수 (고른 것 / 다른 Path)", BOLD)
+    for tag_, (attr, size) in names.items():
+        for j in range(size):
+            r += 1
+            _put(ax, f"A{r}", f"{attr} {j + 1}")
+            _put(ax, f"B{r}", "=" + pick(lambda v: getattr(v, attr)[j]),
+                 BLACK, "0.000000")
+            swap = {"A": "B", "B": "A"}
+            vals = [repr(getattr(ASHRAE_CURVES[m, swap[q]], attr)[j])
+                    for m, q in keys]
+            _put(ax, f"C{r}", f"=IF({water},IF({path_a},{vals[2]},{vals[3]}),"
+                 f"IF({path_a},{vals[0]},{vals[1]}))", BLACK, "0.000000")
+            coef[tag_, j] = r
+    n = r + 2
+
+    def cf(name: str, j: int, which: int) -> str:
+        return f"'{S_PAUX}'!${'BC'[which]}${coef[name, j]}"
+
+    aux("fx", "냉수 출구 °F", f"={c}$B$18*1.8+32", "0.00")
+    aux("fy", "냉각 입구 °F", "=[tin#]*1.8+32", "0.00")
+    for w, title in ((0, "고른 곡선"), (1, "다른 Path")):
+        def surface(name: str) -> str:
+            t = [cf(name, j, w) for j in range(6)]
+            return (f"={t[0]}+{t[1]}*[fx]+{t[2]}*[fx]^2+{t[3]}*[fy]"
+                    f"+{t[4]}*[fy]^2+{t[5]}*[fx]*[fy]")
+
+        t = [cf("pl", j, w) for j in range(4)]
+        aux(f"eT{w}", f"{title} EIRfT", surface("et"))
+        aux(f"cT{w}", f"{title} CAPfT", surface("ct"))
+        aux(f"plr{w}", f"{title} 부하율", lambda k, w=w:
+            f"=[load]*{at(f'cT{w}', 0)}/[cT{w}]")
+        aux(f"rc{w}", f"{title} COP", f"=[plr{w}]/([eT{w}]*({t[0]}+{t[1]}*[plr{w}]"
+            f"+{t[2]}*[plr{w}]^2+{t[3]}*[plr{w}]^3))")
+        aux(f"rel{w}", f"{title} COP 비", lambda k, w=w:
+            f"=[rc{w}]/{at(f'rc{w}', 0)}")
+    aux("cop#", "COP", lambda k: "=[qe]/([shaft]/[wire]+[aux])" if k == 0 else (
+        f"=IF([use]=1,[qe]/([shaft]/[wire]+[aux]),{at('cop#', 0)}*[rel0])"))
+
     # ------------------------------------------------ 결과 표
-    _bar(ws, 32, "부하별 성능")
-    heads(33, "뜻")
+    _bar(ws, 28, "부하별 성능")
+    heads(29, "뜻")
+
+    def shown(f: str):
+        """값이 모자란 부하에는 숫자 대신 '입력 필요' 를 적는다."""
+        return lambda k: f if k == 0 else f'=IF([ok]=1,{f[1:]},"입력 필요")'
+
     results = [
+        ("load", "부하율", lambda k: LOADS[k], "", "", "0%"),
+        ("weight", "IPLV 가중치", lambda k: IPLV_WEIGHTS[k], "", "AHRI 식 22 [A1]",
+         "0%"),
+        ("tin", "냉각 입구온도", "=[tin#]", "°C",
+         "AHRI 식 23(공랭)·24(수냉). 35 / 30 °C 에서 시작하면 표 6 과 같습니다 [A1]", "0.0"),
         ("cap", "냉동능력", f"={c}$B$16*[load]", "RT", "", "0.0"),
-        ("te_", "증발온도", "=[te]", "°C", "", "0.0"),
-        ("tc_", "응축온도", "=[tc]", "°C", "", "0.0"),
-        ("pr", "총 압축비", "=[pc]/[p1]", "", "", "0.00"),
-        ("t4_", "2단 토출온도", "=[t4]", "°C", "", "0.0"),
-        ("vol", "흡입 체적유량", "=[m1]/[d1]*3600", "m³/h", "", "0.0"),
-        ("shaft_", "축동력", "=[shaft]", "kW", "", "0.0"),
-        ("power", "소비전력", "=[shaft]/[wire]", "kW", "", "0.0"),
-        ("cop", "COP", "=[qe]/[power]", "", "소비전력 기준", "0.000"),
-        ("kw", "냉동톤당 전력", "=[power]/[cap]", "kW/RT", "작을수록 좋습니다",
-         "0.0000"),
-        ("speed", "필요 회전수 비", None, "",
+        ("cop", "COP", shown("=[cop#]"), "", "소비전력 기준", "0.000"),
+        ("kw", "냉동톤당 전력", shown(f"={KW_PER_RT}/[cop#]"), "kW/RT",
+         "작을수록 좋습니다", "0.0000"),
+        ("power", "소비전력", shown("=[qe]/[cop#]"), "kW", "", "0.0"),
+        ("rel", "정격 대비 COP", None, "", "", "0%"),
+        ("over", "종합효율", shown("=[ideal]*[cop#]/[qe]"), "",
+         "이상적인 압축동력 ÷ 소비전력. 100% 부하보다 크게 높으면 이 기계로는 "
+         "어려운 값입니다", "0.0%"),
+        ("te_", "증발온도", shown("=[te]"), "°C",
+         "곡선일 때는 approach 가 부하에 비례한다고 본 참고값", "0.0"),
+        ("tc_", "응축온도", shown("=[tc]"), "°C", "〃", "0.0"),
+        ("pr", "총 압축비", shown("=[pc]/[p1]"), "", "", "0.00"),
+        ("vol", "흡입 체적유량", shown("=[m1]/[d1]*3600"), "m³/h", "", "0.0"),
+        ("speed", "필요 회전수 비", shown("=[spd]"), "",
          "정격 대비. 헤드의 제곱근에 비례한다고 본 어림값", "0%"),
-        ("flow", "유량계수 비", None, "",
-         "정격 대비. 100%보다 많이 작으면 서징에 가까워집니다", "0%"),
+        ("flow", "유량계수 비", shown("=[flw]"), "",
+         "정격 대비. 많이 작으면 서징에 가까워집니다", "0%"),
         ("bal", "에너지 수지 오차",
          "=([m1]*(1+[x])*([h4]-[h5])-[qe]-[shaft])/[qe]", "",
          "0 에 가까워야 정상입니다", "0.00%"),
     ]
+    for i, (key, *_r) in enumerate(results):
+        where[key] = (S_PART, 30 + i)
+    aux("ideal", "이상 압축동력", "=[m1]*([h2s]-[h1]+(1+[x])*([h4s]-[h3]))")
+    aux("spd", "회전수 비", lambda k: f"=SQRT([head]/{at('head', 0)})")
+    aux("volr", "체적유량 비", lambda k:
+        f"=[m1]/[d1]/({at('m1', 0)}/{at('d1', 0)})")
+    aux("flw", "유량계수 비", "=[volr]/[spd]")
     for i, (key, name, f, unit, desc, fmt) in enumerate(results):
-        if key == "speed":
-            f = lambda k: f"=SQRT([head]/{at('head', 0)})"      # noqa: E731
-        elif key == "flow":
-            f = lambda k: f"=[vol]/{at('vol', 0)}/[speed]"      # noqa: E731
-        row(ws, 34 + i, key, name, f, unit, desc, fmt,
-            BOLD if key in ("cop", "kw") else BLACK)
+        if key == "rel":
+            f = lambda k: ("=1" if k == 0 else                  # noqa: E731
+                           f'=IF([ok]=1,[cop#]/{at("cop#", 0)},"입력 필요")')
+        row(ws, 30 + i, key, name, f, unit, desc, fmt,
+            BOLD if key in ("load", "cop", "kw") else BLACK)
 
     for sheet, cell, f, k, fmt, font in todo:
         if isinstance(f, str):
             f = re.sub(r"\[([^\]]+)\]", lambda m: at(m.group(1), k), f)
         _put(sheet, cell, f, font, fmt)
+    for r in range(21, 27):
+        for col in COLS[1:]:
+            ws[f"{col}{r}"].font = BLUE
 
     # ------------------------------------------------ 맨 위 결과
     _bar(ws, 5, "결과")
-
-    def whole(key: str) -> str:
-        r = where[key][1]
-        return f"$B${r}:$E${r}"
-
-    std_t = " ".join(["AND(", f"COUNT({whole('tin#in')})=0,",
-                      f"ROUND({c}B18,2)=7)"]).replace(" ", "")
-    _put(ws, "A6", f'=IF({std_t},"IPLV","NPLV")&" (COP)"', BOLD)
-    _put(ws, "B6", "=" + "+".join(
-        f"{at('weight', k)}*{at('cop', k)}" for k in range(4)), BIG, "0.000")
-    _put(ws, "G6", "표준 온도 조건이면 IPLV, 온도를 바꾸면 NPLV 라고 부릅니다", NOTE)
-    _put(ws, "A7", f'=IF({std_t},"IPLV","NPLV")&" (kW/RT)"', BOLD)
-    _put(ws, "B7", "=1/(" + "+".join(
-        f"{at('weight', k)}/{at('kw', k)}" for k in range(4)) + ")", BIG, "0.0000")
-    _put(ws, "G7", "작을수록 좋습니다. 3.516 ÷ COP 와 같습니다", NOTE)
+    ready = f"MIN({_span(where, 'ok')})=1"
+    std = (f"AND(ABS({c}B21-IF({water},30,35))<0.005,ABS({c}B18-7)<0.005)")
+    total = "+".join(f"{at('weight', k)}*{at('cop#', k)}" for k in range(4))
+    other = "+".join(f"{at('weight', k)}*{at('cop#', 0)}*{at('rel1', k)}"
+                     for k in range(4))
+    _put(ws, "A6", f'=IF({std},"IPLV","NPLV")&" (COP)"', BOLD)
+    _put(ws, "B6", f'=IF({ready},{total},"입력 필요")', BIG, "0.000")
+    _put(ws, "G6", "냉수 출구 7 °C, 냉각 입구 35(공랭)·30(수냉) °C 이면 IPLV, "
+         "아니면 NPLV 입니다 [A1]", NOTE)
+    _put(ws, "A7", f'=IF({std},"IPLV","NPLV")&" (kW/RT)"', BOLD)
+    _put(ws, "B7", f'=IF({ready},{KW_PER_RT}/({total}),"입력 필요")', BIG, "0.0000")
+    _put(ws, "G7", f"작을수록 좋습니다. {KW_PER_RT} ÷ COP [A1]", NOTE)
     _put(ws, "A8", "정격(100%) COP", BOLD)
-    _put(ws, "B8", f"={at('cop', 0)}", BIG, "0.000")
-    _put(ws, "G8", "표준 조건의 100% 부하. [계산] 시트와 조건이 다르면 값도 다릅니다",
-         NOTE)
-    _put(ws, "A9", "효율이 5% 낮다면", BOLD)
-    _put(ws, "B9", "=B6*0.95", BIG, "0.000")
-    _put(ws, "G9", "부분부하 효율 가정이 5% 틀리면 IPLV 도 그만큼 바뀝니다", NOTE)
-    flow = where["flow"][1]
-    _put(ws, "A10", "서징 주의", BOLD)
-    _put(ws, "B10", f'=IF(MIN({whole("flow")})<0.5,"확인 필요","-")', BIG)
-    _put(ws, "G10", "유량계수 비가 50% 아래인 부하가 있으면 표시합니다. 서징을 계산한 "
-         "것은 아닙니다", NOTE)
-    for r in range(6, 11):
+    _put(ws, "B8", f"={at('cop#', 0)}", BIG, "0.000")
+    _put(ws, "G8", f'=IF(COUNT(B17)>0,"보조전력을 넣은 값입니다",'
+         '"압축기 전력만 넣은 값입니다. 팬·제어 전력을 넣으면 내려갑니다")', NOTE)
+    _put(ws, "A9", "다른 Path 곡선이면", BOLD)
+    _put(ws, "B9", f"={other}", BIG, "0.000")
+    _put(ws, "G9", "곡선 선택에 따라 IPLV 가 이만큼 달라집니다", NOTE)
+    _put(ws, "A10", "ASHRAE 최소 정격 COP", BOLD)
+    _put(ws, "B10", "=" + pick(lambda v: round(v.min_cop, 4)), BIG, "0.000")
+    _put(ws, "G10", "고른 Path 의 규정 최소값 (수냉은 150~300 RT 원심). "
+         "공랭은 팬까지 넣은 COP 와 견주세요 [S1]", NOTE)
+    _put(ws, "A11", "ASHRAE 최소 IPLV", BOLD)
+    _put(ws, "B11", "=" + pick(lambda v: round(v.min_iplv, 4)), BIG, "0.000")
+    _put(ws, "G11", "정격과 IPLV 를 둘 다 넘어야 합니다 [S1]", NOTE)
+    lo, hi = CURVE_LWT
+    (alo, ahi), (wlo, whi) = CURVE_ENTERING["air"], CURVE_ENTERING["water"]
+    _put(ws, "A12", "확인할 점", BOLD)
+    _put(ws, "B12", (
+        f'=IF(AND({water},{c}B22>=10),"수냉인데 [계산] 시트의 approach 가 공랭 값입니다",'
+        f'IF(AND({direct},NOT({ready})),"직접 입력 표에 빈 칸이 있습니다",'
+        f'IF({direct},"-",'
+        f'IF(OR({c}B18<{lo:g},{c}B18>{hi:g},{c}B21<IF({water},{wlo:g},{alo:g}),'
+        f'{c}B21>IF({water},{whi:g},{ahi:g})),"곡선이 유효한 온도 범위를 벗어났습니다",'
+        f'IF(OR({c}B16<150,AND({water},{c}B16>300)),'
+        f'"곡선이 정해진 용량 범위(공랭 150 RT 이상, 수냉 150~300 RT) 밖입니다",'
+        f'"-")))))'), Font(name=FONT, size=10, bold=True, color="C00000"))
+    for r in range(6, 12):
         ws[f"B{r}"].alignment = Alignment(horizontal="right")
-    amber = PatternFill("solid", bgColor="FFE699")
-    ws.conditional_formatting.add(f"B{flow}:E{flow}", FormulaRule(
-        formula=[f"B{flow}<0.5"], fill=amber))
-    ws.conditional_formatting.add("B10", FormulaRule(
-        formula=['B10="확인 필요"'], fill=amber))
 
     _chart(ws, where)
     ws.freeze_panes = "A5"
     ws.sheet_view.showGridLines = False
-    ws.print_area = "A1:T47"
+    ws.print_area = "A1:T46"
     ws.page_setup.orientation = "landscape"
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
     ax.sheet_state = "hidden"
+
+
+def _span(where: dict, key: str) -> str:
+    """그 줄의 네 부하 칸 범위."""
+    sheet, r = where[key]
+    return f"'{sheet}'!$B${r}:$E${r}"
 
 
 def _chart(ws, where: dict) -> None:

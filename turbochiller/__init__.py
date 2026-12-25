@@ -24,7 +24,7 @@ from .cycle import (
 )
 from .hx import HXResult, condenser_side, evaporator_side
 from .retrofit import MachineSpec, RetrofitPoint, retrofit, retrofit_one
-from .standards import IPLV_CONDITIONS, IplvResult, iplv
+from .standards import IplvResult, PartLoadData, iplv
 from .report import format_hx, format_iplv, format_report, format_retrofit
 
 __all__ = [
@@ -42,7 +42,7 @@ __all__ = [
     "HXResult",
     "condenser_side",
     "evaporator_side",
-    "IPLV_CONDITIONS",
+    "PartLoadData",
     "IplvResult",
     "iplv",
     "format_report",

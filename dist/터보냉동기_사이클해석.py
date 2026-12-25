@@ -376,8 +376,8 @@ def saturation_table(
 # cycle.py
 # ==========================================================================
 
-#: 1 냉동톤(RT) = 3.516 kW (엑셀 시트와 동일)
-KW_PER_RT = 3.516
+#: 1 냉동톤(RT) [kW]. 근거: AHRI 551/591-2026 (SI) 부속서 D (kW/tonR = 3.51685/COPR)
+KW_PER_RT = 3.51685
 
 
 # ---------------------------------------------------------------------------
@@ -1029,52 +1029,103 @@ def evaporator_side(
 # standards.py
 # ==========================================================================
 
-#: AHRI 550/590 IPLV 가중치 (100 / 75 / 50 / 25 % 부하)
+#: 부하율과 가중치 (AHRI 551/591-2026 식 22)
+LOADS = (1.00, 0.75, 0.50, 0.25)
 IPLV_WEIGHTS = (0.01, 0.42, 0.45, 0.12)
+
+#: IPLV 표준 조건 (Table 6): 냉수 출구온도와 100% 부하의 냉각 입구온도
+STANDARD_LWT = 7.0
+STANDARD_ENTERING = {"air": 35.0, "water": 30.0}
+
+#: Table 6 의 부하별 냉각 입구온도 [°C]. 식 23·24 가 이 값을 내야 한다.
+TABLE_6 = {"air": (35.0, 27.0, 19.0, 13.0), "water": (30.0, 24.5, 19.0, 19.0)}
+
+
+def entering_temperature(medium: str, load: float, t100: float) -> float:
+    """부하별 냉각 입구온도 [°C]. AHRI 551/591-2026 식 23(공랭), 24(수냉)."""
+    if medium == "air":
+        if load <= 0.3125:
+            return 13.0
+        return 16.0 / 11.0 * (t100 - 13.0) * (load - 0.3125) + 13.0
+    if load <= 0.5:
+        return 19.0
+    return 2.0 * (t100 - 19.0) * (load - 0.5) + 19.0
 
 
 @dataclass(frozen=True)
-class LoadCondition:
-    """부분부하 한 점의 조건."""
+class ChillerCurve:
+    """ASHRAE 90.1 부속서 J 의 성능 곡선 한 벌. 온도는 °F 로 넣는다."""
 
-    load: float              # 부하율 [0~1]
-    medium_in: float         # 냉각 공기/물 입구온도 [°C]
-    approach: float          # 응축기 approach [°C]
-
-    @property
-    def t_cond(self) -> float:
-        """해당 부하에서의 응축온도 [°C]."""
-        return self.medium_in + self.approach
-
-
-#: 공랭식 (엑셀 '규격' C71:G75) — 95/80/65/55°F 를 °C 로 환산한 값
-AIR_COOLED = (
-    LoadCondition(1.00, 35.0, 15.0),
-    LoadCondition(0.75, 27.0, 10.0),
-    LoadCondition(0.50, 19.0, 7.0),
-    LoadCondition(0.25, 13.0, 7.0),
-)
-
-#: 수냉식 (엑셀 '규격' C78:G82) — 85/75/65/65°F, approach 6°C 가정
-WATER_COOLED = (
-    LoadCondition(1.00, 30.0, 6.0),
-    LoadCondition(0.75, 24.5, 6.0),
-    LoadCondition(0.50, 19.0, 6.0),
-    LoadCondition(0.25, 19.0, 6.0),
-)
-
-IPLV_CONDITIONS = {"air": AIR_COOLED, "water": WATER_COOLED}
+    name: str
+    eir_t: tuple[float, ...]        # 온도에 따른 소비전력비
+    cap_t: tuple[float, ...]        # 온도에 따른 냉동능력비
+    eir_plr: tuple[float, ...]      # 부하에 따른 소비전력비
+    min_cop: float                  # 그 기종의 규정 최소 효율 (정격 COP)
+    min_iplv: float                 #                          (IPLV COP)
+    tons: tuple[float, float]       # 곡선이 정해진 용량 범위 [RT]
 
 
-def default_part_load_efficiency(load: float, rated_eta: float) -> float:
-    """부하에 따른 단열효율 보정(기본 가정).
+def _surface(c: tuple[float, ...], x: float, y: float) -> float:
+    return c[0] + c[1] * x + c[2] * x * x + c[3] * y + c[4] * y * y + c[5] * x * y
 
-    터보 압축기는 IGV/인버터로 용량을 줄이면 효율이 떨어진다.
-    실측 데이터가 있으면 이 함수 대신 직접 만든 함수를 넘겨 쓰면 된다.
-    여기서는 50% 부하까지는 거의 유지되고 그 아래에서 떨어지는 형태로 잡았다.
-    """
-    factor = 1.0 - 0.45 * (1.0 - load) ** 2
-    return max(0.25, rated_eta * factor)
+
+#: (냉각 방식, Path) → 곡선. 90.1-2019 Addendum bd, Table J-1 과 J-4.
+#: 수냉은 '원심', 공랭은 압축기 종류를 나누지 않은 '공랭식' 전체의 곡선이다.
+ASHRAE_CURVES = {
+    ("water", "A"): ChillerCurve(
+        "H", (0.474969, -0.036087, 0.000223, 0.030749, -0.000178, 0.000094),
+        (-0.454052, 0.056252, -0.000669, 0.000736, -0.000099, 0.000249),
+        (0.304206, 0.073866, 0.621457, 0.0),
+        KW_PER_RT / 0.610, KW_PER_RT / 0.550, (0, 300)),
+    ("water", "B"): ChillerCurve(
+        "S", (0.582513, -0.033786, 0.000227, 0.027678, -0.000157, 0.000067),
+        (0.015941, 0.049796, -0.000573, -0.007266, -0.000041, 0.000219),
+        (0.064979, 0.151829, 0.779131, 0.0),
+        KW_PER_RT / 0.635, KW_PER_RT / 0.400, (150, 300)),
+    ("air", "A"): ChillerCurve(
+        "B", (1.872341, -0.041886, 0.000442, -0.006710, 0.000123, -0.000086),
+        (-1.153535, 0.075066, -0.000622, 0.009777, -0.000071, -0.000057),
+        (0.118081, 0.107477, 1.570838, -0.794051),
+        10.1 / 3.412142, 14.0 / 3.412142, (150, 1e9)),
+    ("air", "B"): ChillerCurve(
+        "L", (1.673814, -0.041178, 0.000429, -0.003424, 0.000109, -0.000084),
+        (-0.939345, 0.074488, -0.000615, 0.005127, -0.000048, -0.000048),
+        (0.095711, 0.009903, 1.543396, -0.646737),
+        9.7 / 3.412142, 16.1 / 3.412142, (150, 1e9)),
+}
+
+#: 곡선이 유효한 온도 [°C] (Table J-3): 냉수 출구, 냉각 입구(공랭/수냉)
+CURVE_LWT = (4.0, 16.0)
+CURVE_ENTERING = {"air": (12.8, 52.0), "water": (12.8, 40.0)}
+
+
+def relative_cop(medium: str, path: str, load: float, t_in: float, lwt: float,
+                 t100: float) -> float:
+    """100% 부하 COP 에 대한 그 부하 COP 의 비율 (ASHRAE 90.1 부속서 J)."""
+    c = ASHRAE_CURVES[medium, path]
+    x = lwt * 1.8 + 32.0
+
+    def cop(ld: float, t: float) -> float:
+        y = t * 1.8 + 32.0
+        # 부하율은 '그 온도에서 낼 수 있는 능력' 에 대한 비율이다
+        plr = ld * _surface(c.cap_t, x, t100 * 1.8 + 32.0) / _surface(c.cap_t, x, y)
+        k = c.eir_plr
+        power = k[0] + k[1] * plr + k[2] * plr ** 2 + k[3] * plr ** 3
+        return plr / (_surface(c.eir_t, x, y) * power)
+
+    return cop(load, t_in) / cop(1.0, t100)
+
+
+@dataclass(frozen=True)
+class PartLoadData:
+    """재거나 예측한 부분부하 한 점. '직접 입력' 에 쓴다."""
+
+    eta1: float                     # 1단 단열효율
+    eta2: float                     # 2단 단열효율
+    wire_to_shaft: float
+    cond_approach: float            # [K]
+    evap_approach: float            # [K]
+    aux_kw: float = 0.0             # 팬·제어 전력 [kW]
 
 
 @dataclass
@@ -1082,16 +1133,25 @@ class LoadPoint:
     """부분부하 한 점의 계산 결과."""
 
     load: float
-    condition: LoadCondition
-    result: CycleResult
+    medium_in: float                # 냉각 입구온도 [°C]
+    result: CycleResult             # 그 온도에서의 사이클
+    input_power: float              # 보조전력까지 더한 소비전력 [kW]
+
+    @property
+    def t_cond(self) -> float:
+        return self.result.inp.tc
+
+    @property
+    def qe(self) -> float:
+        return self.result.qe
 
     @property
     def cop(self) -> float:
-        return self.result.cop_input
+        return self.qe / self.input_power
 
     @property
     def kw_per_rt(self) -> float:
-        return self.result.kw_per_rt
+        return KW_PER_RT / self.cop
 
 
 @dataclass
@@ -1102,55 +1162,62 @@ class IplvResult:
     iplv_cop: float
     iplv_kw_per_rt: float
     medium: str
+    path: str
+    name: str                       # 표준 조건이면 IPLV, 아니면 NPLV
+    basis: str                      # 부분부하 효율의 근거
 
     def __str__(self) -> str:
-        return f"IPLV (COP 기준) = {self.iplv_cop:.3f}, {self.iplv_kw_per_rt:.4f} kW/RT"
+        return (f"{self.name} (COP 기준) = {self.iplv_cop:.3f}, "
+                f"{self.iplv_kw_per_rt:.4f} kW/RT")
 
 
 def iplv(
     inp: CycleInput,
     stages: int = 2,
     medium: Literal["air", "water"] = "air",
-    conditions: Optional[tuple[LoadCondition, ...]] = None,
-    eta_curve: Callable[[float, float], float] = default_part_load_efficiency,
-    float_intermediate: bool = True,
+    path: Literal["A", "B"] = "B",
+    measured: Optional[tuple[PartLoadData, PartLoadData, PartLoadData]] = None,
+    aux_kw: float = 0.0,
 ) -> IplvResult:
-    """AHRI 550/590 방식의 IPLV 를 계산한다.
+    """AHRI 551/591 방식의 IPLV (조건이 표준이 아니면 NPLV) 를 계산한다.
 
-    각 부하점마다 냉동능력과 응축온도를 바꿔 사이클을 다시 푼다.
-    eta_curve(load, rated_eta) 로 부분부하 단열효율을 준다.
-
-    float_intermediate=True 면 부분부하에서 서브콘덴서 온도를 고정하지 않고
-    중간압(sqrt(P1·P2))을 따라가게 한다. 응축온도가 내려가면 정격 중간온도가
-    응축온도보다 높아져 계산이 불가능해지므로 기본값을 True 로 두었다.
+    100% 부하는 inp 의 조건 그대로 사이클을 푼다. 나머지 부하는
+      - measured 가 없으면 ASHRAE 90.1 곡선의 COP 비율을 곱하고,
+      - 있으면 (75·50·25% 순서) 그 효율로 사이클을 다시 푼다.
     """
-    table = conditions if conditions is not None else IPLV_CONDITIONS[medium]
-    rated_rt = inp.capacity_rt
-
+    t100, lwt = inp.cooling_medium_in, inp.chilled_water_out
     points: list[LoadPoint] = []
-    for cond in table:
+    for k, load in enumerate(LOADS):
+        t_in = entering_temperature(medium, load, t100)
+        d = measured[k - 1] if measured and k else None
         case = inp.at(
-            capacity_rt=rated_rt * cond.load,
-            cooling_medium_in=cond.medium_in,
-            cond_approach=cond.approach,
-            t_cond=None,
-            eta_is_stage1=eta_curve(cond.load, inp.eta_is_stage1),
-            eta_is_stage2=eta_curve(cond.load, inp.eta_is_stage2),
-            **({"t_subcond": None} if float_intermediate else {}),
+            capacity_rt=inp.capacity_rt * load, cooling_medium_in=t_in,
+            t_cond=None, t_subcond=None,
+            # 자료가 없으면 유량과 UA 가 일정한 열교환기로 본다. 그러면
+            # 온도효율이 일정해 approach 가 부하에 비례한다 (ε-NTU).
+            cond_approach=d.cond_approach if d else inp.cond_approach * load,
+            evap_approach=d.evap_approach if d else inp.evap_approach * load,
+            eta_is_stage1=d.eta1 if d else inp.eta_is_stage1,
+            eta_is_stage2=d.eta2 if d else inp.eta_is_stage2,
+            eta_wire_to_shaft=d.wire_to_shaft if d else inp.eta_wire_to_shaft,
         )
-        points.append(LoadPoint(cond.load, cond, solve(case, stages=stages)))
+        res = solve(case, stages=stages)
+        power = res.input_power + (d.aux_kw if d else aux_kw)
+        if k and not measured:
+            ratio = relative_cop(medium, path, load, t_in, lwt, t100)
+            power = res.qe / (points[0].cop * ratio)
+        points.append(LoadPoint(load, t_in, res, power))
 
-    if len(points) != len(IPLV_WEIGHTS):
-        raise ValueError(
-            f"IPLV 는 부하점 {len(IPLV_WEIGHTS)}개가 필요하다 (입력 {len(points)}개)"
-        )
-
-    # AHRI 551/591: COP 는 가중 산술평균, kW/RT 는 가중 조화평균이다.
-    # 둘은 같은 값의 다른 표현이라 kW/RT = 3.516 / COP 가 성립해야 한다.
-    kw_per_rt = 1.0 / sum(w / p.kw_per_rt for w, p in zip(IPLV_WEIGHTS, points))
     cop = sum(w * p.cop for w, p in zip(IPLV_WEIGHTS, points))
-
-    return IplvResult(points=points, iplv_cop=cop, iplv_kw_per_rt=kw_per_rt, medium=medium)
+    # COP 는 가중 산술평균, kW/RT 는 가중 조화평균이다 (부속서 D 식 D1·D2).
+    kw = 1.0 / sum(w / p.kw_per_rt for w, p in zip(IPLV_WEIGHTS, points))
+    standard = (abs(t100 - STANDARD_ENTERING[medium]) < 0.005
+                and abs(lwt - STANDARD_LWT) < 0.005)
+    curve = ASHRAE_CURVES[medium, path].name
+    return IplvResult(points, cop, kw, medium, path,
+                      "IPLV" if standard else "NPLV",
+                      "직접 입력" if measured
+                      else f"ASHRAE 90.1 부속서 J 곡선 {curve} (Path {path})")
 
 
 # ==========================================================================
@@ -1540,12 +1607,13 @@ def format_iplv(res: IplvResult) -> str:
     out.append("  " + THIN[:64])
     for p in res.points:
         out.append(
-            f"  {p.load * 100:5.0f}% {p.condition.medium_in:9.1f} "
-            f"{p.condition.t_cond:9.1f} {p.result.qe:10.1f} "
-            f"{p.result.input_power:10.2f} {p.cop:7.3f} {p.kw_per_rt:8.4f}"
+            f"  {p.load * 100:5.0f}% {p.medium_in:9.1f} "
+            f"{p.t_cond:9.1f} {p.qe:10.1f} "
+            f"{p.input_power:10.2f} {p.cop:7.3f} {p.kw_per_rt:8.4f}"
         )
     out.append("  " + THIN[:64])
-    out.append(f"  IPLV : COP {res.iplv_cop:.3f} / {res.iplv_kw_per_rt:.4f} kW/RT")
+    out.append(f"  {res.name} : COP {res.iplv_cop:.3f} / {res.iplv_kw_per_rt:.4f} kW/RT")
+    out.append(f"  부분부하 효율 근거 : {res.basis}")
     return "\n".join(out)
 
 
@@ -2645,17 +2713,18 @@ def render_results(res: CycleResult, values: dict[str, Any]) -> str:
                  "입력전력 [kW]", "COP", "kW/RT"],
                 [
                     [
-                        f"{p.load * 100:.0f}", f"{p.condition.medium_in:.1f}",
-                        f"{p.condition.t_cond:.1f}", f"{p.result.qe:.1f}",
-                        f"{p.result.input_power:.2f}", f"{p.cop:.3f}",
+                        f"{p.load * 100:.0f}", f"{p.medium_in:.1f}",
+                        f"{p.t_cond:.1f}", f"{p.qe:.1f}",
+                        f"{p.input_power:.2f}", f"{p.cop:.3f}",
                         f"{p.kw_per_rt:.4f}",
                     ]
                     for p in r.points
                 ],
             ))
             out.append(
-                f'<p class="note">IPLV: COP {r.iplv_cop:.3f} / '
-                f"{r.iplv_kw_per_rt:.4f} kW/RT — 부분부하 단열효율은 가정값입니다.</p>"
+                f'<p class="note">{r.name}: COP {r.iplv_cop:.3f} / '
+                f"{r.iplv_kw_per_rt:.4f} kW/RT — 부분부하 효율 근거: {r.basis}. "
+                "압축기 전력만 넣은 값입니다(팬 제외).</p>"
             )
         out.append("</div>")
 

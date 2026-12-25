@@ -16,8 +16,8 @@ from typing import Optional
 
 from . import props
 
-#: 1 냉동톤(RT) = 3.516 kW (엑셀 시트와 동일)
-KW_PER_RT = 3.516
+#: 1 냉동톤(RT) [kW]. 근거: AHRI 551/591-2026 (SI) 부속서 D (kW/tonR = 3.51685/COPR)
+KW_PER_RT = 3.51685
 
 
 # ---------------------------------------------------------------------------

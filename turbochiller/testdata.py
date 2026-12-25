@@ -16,9 +16,21 @@ from dataclasses import dataclass
 
 from . import props
 
-#: 물의 밀도 × 비열 [kJ/(m³·K)]. 냉수(10°C 부근), 냉각수(35°C 부근)
-RHO_CP_CHILLED = 999.7 * 4.195
-RHO_CP_COOLING = 994.0 * 4.178
+#: 물의 밀도·비열 다항식 계수 (AHRI 551/591-2026 식 37, 38). 낮은 차수부터.
+WATER_DENSITY = (1000.2, 4.6734e-2, -7.3948e-3, 4.0229e-5, -1.2556e-7)
+WATER_CP = (4.2160, -3.1103e-3, 9.4433e-5, -1.3901e-6, 1.0770e-8, -3.2220e-11)
+
+
+def water_heat(flow: float, t_in: float, t_out: float) -> float:
+    """물이 잃은 열량 [kW]. 데워졌으면 음수다. flow 는 m³/h.
+
+    밀도는 입구온도에서, 비열은 입·출구 평균온도에서 구한다
+    (AHRI 551/591-2026 의 5.1.3 과 5.1.4).
+    """
+    mean = (t_in + t_out) / 2.0
+    rho = sum(c * t_in ** k for k, c in enumerate(WATER_DENSITY))
+    cp = sum(c * mean ** k for k, c in enumerate(WATER_CP))
+    return flow / 3600.0 * rho * cp * (t_in - t_out)
 
 
 @dataclass
@@ -98,15 +110,13 @@ def analyse(m: TestPoint, dt: float = 0.2, dp: float = 0.005) -> TestResult:
           else props.h_tp(ref, m.t7, m.p3))
     hg = props.h_sat(ref, tm, 1)
     x = (h5 - h7) / (hg - h5)
-    qe = (m.chilled_flow / 3600 * RHO_CP_CHILLED
-          * (m.chilled_in - m.chilled_out))
+    qe = water_heat(m.chilled_flow, m.chilled_in, m.chilled_out)
     m1 = qe / (h1 - h7)
     m2 = m1 * (1 + x)
     work = m1 * w1 + m2 * w2
     balance = None
     if None not in (m.cooling_flow, m.cooling_in, m.cooling_out):
-        qc = (m.cooling_flow / 3600 * RHO_CP_COOLING
-              * (m.cooling_out - m.cooling_in))
+        qc = -water_heat(m.cooling_flow, m.cooling_in, m.cooling_out)
         balance = (qc - qe - work) / qc * 100
     return TestResult(
         capacity=qe, eta1=eta1, eta2=eta2, work1=w1, work2=w2,

@@ -293,7 +293,7 @@ turbochiller/
   props.py       냉매 물성 (CoolProp 감싸기)
   cycle.py       1단 / 2단 사이클 해석          ← 계산의 핵심
   hx.py          열교환기 2차측 LMTD / UA
-  standards.py   AHRI 550/590 조건표, IPLV
+  standards.py   AHRI 551/591 조건, ASHRAE 90.1 곡선, IPLV
   retrofit.py    냉매 교체 검토 (같은 압축기)
   wsgi.py        인터넷에 올릴 때 쓰는 앱 (비밀번호 + 표준 서버)
   svg.py         P-h 선도 (내장 기능만, 라이브러리 불필요)
@@ -324,7 +324,7 @@ CoolProp 이 아는 냉매는 모두 쓸 수 있다.
 물성표를 시트에 심어 두었으므로 REFPROP·CoolProp **애드인이 필요 없다**.
 
 ```bash
-python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev15.xlsx
+python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev16.xlsx
 ```
 
 - 냉매 5종(R1234ze(E)·R134a·R1234yf·R513A·R513B)이 한 파일에 들어 있고 **B4 에서 고른다**
@@ -340,7 +340,7 @@ python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev
 ## 6-3. 임펠러 기본설계
 
 ```bash
-python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev4.xlsx
+python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev5.xlsx
 ```
 
 사이클 계산서에 `[임펠러]` 시트를 얹은 별도 파일이다. 사이클이 단마다
@@ -350,7 +350,8 @@ python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설�
 - 치수를 지정하면 그대로 계산하고, 비우면 추천값을 쓴다. 지정한 치수로
   헤드가 모자라면 얼마나 모자란지 나온다
 - 계산식은 `turbochiller/impeller.py`. 공개된 실제 임펠러(에카르트 O)의
-  실측 일을 1.4% 오차로 재현한다 (`tests/test_impeller.py`)
+  실측 일을 1.4% 오차로 재현하고, NASA TM X-71719 의 설계점도 3% 안에서
+  맞춘다 (`tests/test_impeller.py`)
 - 단효율은 입력이다. 효율·서징·초킹은 예측하지 않는다
 
 같은 파일의 `[시험비교]` 시트는 측정값(냉수 유량·온도, 각 단 압력·온도,
@@ -383,7 +384,9 @@ python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설�
 - 제대로 하려면 손실 모델을 **실측 데이터로 보정**해야 하고,
   그건 사이클 프로그램에 탭 하나 붙일 일이 아니라 별도 프로젝트다.
 
-임펠러 설계가 필요해지면 다음을 갖춘 별도 프로그램으로 만든다.
+이 일은 따로 진행한다. 이어받을 내용은
+[`docs/임펠러_설계_지시문.md`](docs/임펠러_설계_지시문.md) 에 적었다.
+갖춰야 할 것은 다음과 같다.
 
 1. 깃 입·출구 각도, 깃 수, 두께 분포, 슬립 계수
 2. 손실 모델 — 입사각·마찰·디스크마찰·누설·확산기·볼류트

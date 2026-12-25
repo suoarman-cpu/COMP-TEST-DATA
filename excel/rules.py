@@ -352,6 +352,9 @@ class Parser:
     def f_AND(self, *a):
         return all([bool(self.b.scalar(x())) for x in a])
 
+    def f_OR(self, *a):
+        return any([bool(self.b.scalar(x())) for x in a])
+
     def f_NOT(self, a):
         return not self.b.scalar(a())
 

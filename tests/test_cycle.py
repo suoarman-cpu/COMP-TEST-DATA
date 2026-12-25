@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from turbochiller import CycleInput, iplv, single_stage, solve, two_stage
+from turbochiller.cycle import KW_PER_RT
 
 
 def base() -> CycleInput:
@@ -146,7 +147,7 @@ def test_iplv_water_cooled() -> None:
     result = iplv(base().at(t_subcond=None), stages=2, medium="water")
     assert result.medium == "water"
     # COP 와 kW/RT 는 같은 값의 다른 표현이다
-    assert result.iplv_kw_per_rt == pytest.approx(3.516 / result.iplv_cop)
+    assert result.iplv_kw_per_rt == pytest.approx(KW_PER_RT / result.iplv_cop)
 
 
 def test_custom_mixture_matches_the_library_way() -> None:

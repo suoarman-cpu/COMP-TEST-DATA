@@ -9,7 +9,7 @@ import pytest
 from turbochiller import CycleInput, solve
 from turbochiller.impeller import (Assumptions, StageDuty, StageGeometry,
                                    analyse_stage, design, duties_from_cycle,
-                                   wiesner_slip)
+                                   external_loss, wiesner_slip)
 
 openpyxl = pytest.importorskip("openpyxl")
 
@@ -59,6 +59,30 @@ def test_euler_work(duties) -> None:
     assert r.head_achieved * 1000 == pytest.approx(
         r.u2 * r.ctheta2 * (1 + Assumptions().parasitic), rel=1e-9)
     assert 0.8 < wiesner_slip(40, 16) < 0.95
+
+
+def test_nasa_compressor_design_point() -> None:
+    """NASA TM X-71719 의 설계점(압력비 4.08, 58500 rpm)을 재현해야 한다.
+
+    출구 막힘은 원문에 값이 없다. 0 이면 헤드가 0.1%, 이 프로그램의 기본값
+    10% 이면 3% 안에서 맞는다.
+    """
+    duty = StageDuty("Air", 0.59, 302.8 - 273.15, 99.8, 99.8 * 4.08, 0.775)
+    geometry = G(166.4, 4.01, 89.5, 50.8, 30, 18)
+    for blockage, tol in ((0.0, 0.005), (0.10, 0.03)):
+        r = analyse_stage(duty, 58500, geometry, Assumptions(
+            parasitic=0.025, exit_blockage=blockage))
+        assert r.head_ratio == pytest.approx(1.0, abs=tol)
+        assert r.u2 == pytest.approx(509.6, rel=2e-3)
+        assert r.w1s == pytest.approx(304.7, rel=5e-3)
+        assert r.m1s_rel == pytest.approx(0.88, abs=0.01)
+        assert r.alpha2 == pytest.approx(70.4, abs=3.0)
+
+
+def test_assumed_external_loss_agrees_with_the_nasa_equations(duties) -> None:
+    for r, duty in zip(design(duties), duties):
+        assert external_loss(r, duty.mass_flow) == pytest.approx(
+            Assumptions().parasitic, abs=0.01)
 
 
 needs_office = pytest.mark.skipif(shutil.which("soffice") is None,
@@ -120,5 +144,5 @@ def test_impeller_file_shows_only_working_sheets(workbook) -> None:
     wb = openpyxl.load_workbook(workbook)
     assert [n for n in wb.sheetnames
             if wb[n].sheet_state == "visible"] == [
-                "계산", "임펠러", "시험비교", "부분부하"]
+                "계산", "임펠러", "시험비교", "부분부하", "근거"]
     assert len(wb["임펠러"]._charts) == 2

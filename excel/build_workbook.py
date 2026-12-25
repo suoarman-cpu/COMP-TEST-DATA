@@ -29,6 +29,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
+from turbochiller.cycle import KW_PER_RT
+
 from .cache import fill_values
 from .chartlines import (ENTROPIES, ISOTHERMS, N_POINTS, QUALITIES,
                          VOLUMES, ChartLines, label_plan)
@@ -483,18 +485,18 @@ class Lookup:
 
 #: 입력칸 — (행, 이름, 기본값, 단위, 설명)
 INPUTS = [
-    (16, "냉동능력",            150.0, "RT",  "정격 냉동능력"),
-    (17, "냉수 입구온도",        12.0, "°C",  ""),
-    (18, "냉수 출구온도",         7.0, "°C",  ""),
-    (19, "증발기 approach",      1.0, "K",   "증발온도 = 냉수 출구 − 이 값"),
-    (20, "과열도",               1.0, "K",   ""),
-    (21, "냉각 공기/물 입구온도", 35.0, "°C", "공랭이면 외기온도"),
-    (22, "응축기 approach",     15.0, "K",   "응축온도 = 냉각 입구 + 이 값"),
-    (23, "과냉도",               3.0, "K",   ""),
-    (24, "흡입관 압력손실",       3.0, "kPa", ""),
-    (25, "1단 단열효율",         0.80, "-",   ""),
-    (26, "2단 단열효율",         0.80, "-",   ""),
-    (27, "wire-to-shaft 효율",  0.89, "-",   "모터·인버터 효율"),
+    (16, "냉동능력",            150.0, "RT",  "정격 냉동능력 [C]"),
+    (17, "냉수 입구온도",        12.0, "°C",  "표준 12 °C [A1]"),
+    (18, "냉수 출구온도",         7.0, "°C",  "표준 7 °C [A1]"),
+    (19, "증발기 approach",      1.0, "K",   "증발온도 = 냉수 출구 − 이 값 [C]"),
+    (20, "과열도",               1.0, "K",   "[C]"),
+    (21, "냉각 공기/물 입구온도", 35.0, "°C", "표준: 공랭 외기 35, 수냉 30 °C [A1]"),
+    (22, "응축기 approach",     15.0, "K",   "응축온도 = 냉각 입구 + 이 값 [C]"),
+    (23, "과냉도",               3.0, "K",   "[C]"),
+    (24, "흡입관 압력손실",       3.0, "kPa", "[C]"),
+    (25, "1단 단열효율",         0.80, "-",   "[C] 시험값으로 확인하세요"),
+    (26, "2단 단열효율",         0.80, "-",   "[C] 시험값으로 확인하세요"),
+    (27, "wire-to-shaft 효율",  0.89, "-",   "모터·인버터 효율 [C]"),
 ]
 
 #: 상태점 이름과 행
@@ -586,7 +588,7 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     _put(ws, "D13", "0 에서 멀어지면 입력 조합이 말이 안 된다는 뜻입니다", NOTE)
 
     # ---- 입력 ----
-    _section(ws, 15, "■ 입력 — 파란 칸만 고치세요")
+    _section(ws, 15, "■ 입력 — 파란 칸만 고치세요 ([ ] 는 [근거] 시트의 출처 번호)")
     for r, name, default, unit, desc in INPUTS:
         _put(ws, f"A{r}", name)
         _put(ws, f"B{r}", default, BLUE, "0.00", INPUT_FILL)
@@ -598,7 +600,8 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     _section(ws, 29, "■ 운전조건 (입력에서 자동 계산)")
     _row(ws, 30, "증발온도 Te", "=B18-B19", "°C", "냉수 출구 − 증발기 approach")
     _row(ws, 31, "응축온도 Tc", "=B21+B22", "°C", "냉각 입구 + 응축기 approach")
-    _row(ws, 32, "냉동능력", "=B16*3.516", "kW", "1 RT = 3.516 kW")
+    _row(ws, 32, "냉동능력", f"=B16*{KW_PER_RT}", "kW",
+         f"1 RT = {KW_PER_RT} kW [A1]")
 
     p_evap = lk.sat("증발압력 Psat(Te)", 1, 2, f"'{S_CALC}'!B30")
     p_cond = lk.sat("응축압력 Psat(Tc)", 1, 2, f"'{S_CALC}'!B31")
@@ -1027,6 +1030,9 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
     add_partload(wb, lk)
     if extra is not None:
         extra(wb, lk, tabs)
+    from .sources_sheet import add_sources
+
+    add_sources(wb)
 
     # 저장하기 전에 수식 길이를 본다. 한도를 넘긴 파일은 엑셀에서 조용히
     # 망가지므로 (리브레는 멀쩡히 돈다) 아예 내보내지 않는다.

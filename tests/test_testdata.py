@@ -9,8 +9,7 @@ from dataclasses import replace
 import pytest
 
 from turbochiller import CycleInput, solve
-from turbochiller.testdata import (RHO_CP_CHILLED, RHO_CP_COOLING, TestPoint,
-                                   analyse)
+from turbochiller.testdata import TestPoint, analyse, water_heat
 
 openpyxl = pytest.importorskip("openpyxl")
 
@@ -26,10 +25,10 @@ def _measured(ref: str, eta1: float, eta2: float, wire: float) -> TestPoint:
                          eta_is_stage2=eta2, eta_wire_to_shaft=wire), stages=2)
     s = r.state
     return TestPoint(
-        ref, r.inp.qe_kw / (RHO_CP_CHILLED * 5) * 3600, 12.0, 7.0,
+        ref, r.inp.qe_kw / water_heat(1, 12.0, 7.0), 12.0, 7.0,
         r.shaft_power / wire, s(1).p, s(1).t, s(2).p, s(2).t, s(3).p, s(3).t,
         s(4).p, s(4).t, s(5).t, s(7).t,
-        r.qc / (RHO_CP_COOLING * 5) * 3600, 35.0, 40.0)
+        -r.qc / water_heat(1, 35.0, 40.0), 35.0, 40.0)
 
 
 @pytest.mark.parametrize("ref", ["R1234ze(E)", "R134a", "R513B"])

@@ -438,17 +438,18 @@ def render_results(res: CycleResult, values: dict[str, Any]) -> str:
                  "입력전력 [kW]", "COP", "kW/RT"],
                 [
                     [
-                        f"{p.load * 100:.0f}", f"{p.condition.medium_in:.1f}",
-                        f"{p.condition.t_cond:.1f}", f"{p.result.qe:.1f}",
-                        f"{p.result.input_power:.2f}", f"{p.cop:.3f}",
+                        f"{p.load * 100:.0f}", f"{p.medium_in:.1f}",
+                        f"{p.t_cond:.1f}", f"{p.qe:.1f}",
+                        f"{p.input_power:.2f}", f"{p.cop:.3f}",
                         f"{p.kw_per_rt:.4f}",
                     ]
                     for p in r.points
                 ],
             ))
             out.append(
-                f'<p class="note">IPLV: COP {r.iplv_cop:.3f} / '
-                f"{r.iplv_kw_per_rt:.4f} kW/RT — 부분부하 단열효율은 가정값입니다.</p>"
+                f'<p class="note">{r.name}: COP {r.iplv_cop:.3f} / '
+                f"{r.iplv_kw_per_rt:.4f} kW/RT — 부분부하 효율 근거: {r.basis}. "
+                "압축기 전력만 넣은 값입니다(팬 제외).</p>"
             )
         out.append("</div>")
 

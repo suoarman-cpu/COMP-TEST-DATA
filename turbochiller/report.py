@@ -109,12 +109,13 @@ def format_iplv(res: IplvResult) -> str:
     out.append("  " + THIN[:64])
     for p in res.points:
         out.append(
-            f"  {p.load * 100:5.0f}% {p.condition.medium_in:9.1f} "
-            f"{p.condition.t_cond:9.1f} {p.result.qe:10.1f} "
-            f"{p.result.input_power:10.2f} {p.cop:7.3f} {p.kw_per_rt:8.4f}"
+            f"  {p.load * 100:5.0f}% {p.medium_in:9.1f} "
+            f"{p.t_cond:9.1f} {p.qe:10.1f} "
+            f"{p.input_power:10.2f} {p.cop:7.3f} {p.kw_per_rt:8.4f}"
         )
     out.append("  " + THIN[:64])
-    out.append(f"  IPLV : COP {res.iplv_cop:.3f} / {res.iplv_kw_per_rt:.4f} kW/RT")
+    out.append(f"  {res.name} : COP {res.iplv_cop:.3f} / {res.iplv_kw_per_rt:.4f} kW/RT")
+    out.append(f"  부분부하 효율 근거 : {res.basis}")
     return "\n".join(out)
 
 
