@@ -29,6 +29,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
+from .cache import fill_values
 from .chartlines import (ENTROPIES, ISOTHERMS, N_POINTS, QUALITIES,
                          VOLUMES, ChartLines, label_plan)
 from .tables import PropertyTables
@@ -838,6 +839,7 @@ def tidy_titles(chart, size: int = 1400) -> None:
         if t is not None:
             t.overlay = False
     chart.roundedCorners = False
+    chart.scatterStyle = "lineMarker"     # 규격상 꼭 있어야 하는 항목이다
 
 
 def add_ph_chart(calc_ws, n_points: int, anchor: str = "F6",
@@ -1038,5 +1040,10 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
         print(f"  제일 긴 수식: {sh}!{cell} {n}자 "
               f"(한도 {EXCEL_FORMULA_LIMIT}자)")
 
+    # 연 시트 하나만 골라 둔다. 둘 이상 골라져 있으면 엑셀은 '그룹' 으로
+    # 보고, 한 시트에 쓴 값을 다른 시트에도 똑같이 쓴다.
+    for ws in wb.worksheets:
+        ws.sheet_view.tabSelected = ws is wb.active
     wb.save(path)
+    fill_values(path)
     return path

@@ -407,7 +407,6 @@ def add_impeller(wb, lk: Lookup, tabs) -> Sheet:
     for s in (S_ITER, S_A, S_DRAW):
         wb[s].sheet_state = "hidden"
     wb.active = wb.sheetnames.index(S_IMP)
-    wb[S_CALC].sheet_view.tabSelected = False
     return sh
 
 
