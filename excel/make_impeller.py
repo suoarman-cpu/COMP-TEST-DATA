@@ -28,7 +28,9 @@ def main(out_dir: str = "excel/출력") -> str:
     out.mkdir(parents=True, exist_ok=True)
     path = out / FILENAME
     build_workbook(build_many(REFRIGERANTS), build_lines(REFRIGERANTS),
-                   str(path), extra=_extra)
+                   str(path), extra=_extra,
+                   # 시험비교의 예시 측정값이 R1234ze(E) 것이라 그대로 둔다
+                   default_refrigerant="R1234ze(E)")
     print(f"  만들었다: {path}")
     return str(path)
 

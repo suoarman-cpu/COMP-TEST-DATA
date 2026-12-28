@@ -71,7 +71,9 @@ def test_every_cell_agrees_with_libreoffice(workbook, tmp_path,
 
 def test_values_are_stored_for_previews(workbook) -> None:
     ws = openpyxl.load_workbook(workbook, data_only=True)["계산"]
-    assert ws["B7"].value == pytest.approx(3.978, abs=0.002)
+    # 사이클 계산서는 R134a, 임펠러 계산서는 R1234ze(E) 가 기본이다
+    cop = {"R134a": 3.971, "R1234ze(E)": 3.978}[ws["B4"].value]
+    assert ws["B7"].value == pytest.approx(cop, abs=0.002)
 
 
 def test_only_one_sheet_is_selected(workbook) -> None:

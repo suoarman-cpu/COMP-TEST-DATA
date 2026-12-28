@@ -483,20 +483,32 @@ class Lookup:
 # 보는 순서를 "냉매 고르기 → 결과 한눈에 → 입력 → 상세" 로 잡았다.
 # 쓰는 사람이 제일 먼저 보고 싶은 건 COP 와 소비전력이지, 중간 계산이 아니다.
 
+#: 냉각 방식 (B5 목록)
+AIR, WATER_KR, WATER_AHRI = "공랭", "수냉 국내", "수냉 AHRI"
+
 #: 입력칸 — (행, 이름, 기본값, 단위, 설명)
 INPUTS = [
     (16, "냉동능력",            150.0, "RT",  "정격 냉동능력 [C]"),
     (17, "냉수 입구온도",        12.0, "°C",  "표준 12 °C [A1]"),
     (18, "냉수 출구온도",         7.0, "°C",  "표준 7 °C [A1]"),
-    (19, "증발기 approach",      1.0, "K",   "증발온도 = 냉수 출구 − 이 값 [C]"),
-    (20, "과열도",               1.0, "K",   "[C]"),
-    (21, "냉각 공기/물 입구온도", 35.0, "°C", "표준: 공랭 외기 35, 수냉 30 °C [A1]"),
-    (22, "응축기 approach",     15.0, "K",   "응축온도 = 냉각 입구 + 이 값 [C]"),
-    (23, "과냉도",               3.0, "K",   "[C]"),
-    (24, "흡입관 압력손실",       3.0, "kPa", "[C]"),
-    (25, "1단 단열효율",         0.80, "-",   "[C] 시험값으로 확인하세요"),
-    (26, "2단 단열효율",         0.80, "-",   "[C] 시험값으로 확인하세요"),
-    (27, "wire-to-shaft 효율",  0.89, "-",   "모터·인버터 효율 [C]"),
+    (19, "증발기 approach",      1.0, "K",
+     "냉수 출구 − 증발온도 [A1]. 규격값 없음, 사내값 [C]"),
+    (20, "과열도",               1.0, "K",   "흡입가스 과열. 규격값 없음, 사내값 [C]"),
+    # 21, 22 는 냉각 방식(B5)을 따라 바뀐다. 다른 값이 필요하면 덮어쓴다.
+    (21, "냉각 공기/물 입구온도",
+     f'=IF($B$5="{AIR}",35,IF($B$5="{WATER_KR}",32,30))', "°C",
+     f'=IF($B$5="{AIR}",IF($B$21=35,"외기 35 °C: AHRI 551 표 4 [A1]",'
+     f'"표준(35 °C)과 다른 값입니다"),IF($B$5="{WATER_KR}",'
+     f'IF($B$21=32,"냉각수 32 °C: 국내 고시 표 1 [K1]","국내 표준(32 °C)과 다른 값입니다"),'
+     f'IF($B$21=30,"냉각수 30 °C: AHRI 551 표 4 [A1]","AHRI(30 °C)와 다른 값입니다")))'),
+    (22, "응축기 approach", f'=IF($B$5="{AIR}",15,3)', "K",
+     f'=IF($B$5="{AIR}","응축온도 − 외기. 규격값 없음, 사내값 [C]",'
+     '"응축온도 − 냉각수 출구 [A1]. 3 은 AHRI 예시")'),
+    (23, "과냉도",               3.0, "K",   "규격값 없음, 사내 설계값 [C]"),
+    (24, "흡입관 압력손실",       3.0, "kPa", "규격값 없음, 사내 설계값 [C]"),
+    (25, "1단 단열효율",         0.80, "-",   "사내값 [C]. 시험값으로 확인하세요"),
+    (26, "2단 단열효율",         0.80, "-",   "사내값 [C]. 시험값으로 확인하세요"),
+    (27, "wire-to-shaft 효율",  0.89, "-",   "모터·인버터 효율. 사내값 [C]"),
 ]
 
 #: 상태점 이름과 행
@@ -537,7 +549,8 @@ def _row(ws, r: int, name: str, formula, unit: str = "", desc: str = "",
         _put(ws, f"D{r}", desc, NOTE)
 
 
-def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> None:
+def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict,
+               default_refrigerant: str | None = None) -> None:
     """계산 시트를 쓴다."""
     names = [t.refrigerant for t in tabs]
 
@@ -553,12 +566,12 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     ws.column_dimensions["A"].width = 22
     # D 는 설명 글과 상태점 표의 '압력' 을 겸한다. E/F 는 엔탈피·밀도라
     # 숫자가 들어갈 만큼 넓혀야 한다 (좁으면 ### 으로 깨진다).
-    for col, w in zip("BCDEFGH", (19, 9, 30, 15, 14, 12, 10)):
+    for col, w in zip("BCDEFGH", (19, 9, 44, 15, 14, 12, 10)):
         ws.column_dimensions[col].width = w
 
     # ---- 냉매 고르기 ----
     _put(ws, "A4", "냉매", Font(name=FONT, size=12, bold=True))
-    _put(ws, "B4", names[0], Font(name=FONT, size=12, bold=True, color="0000FF"),
+    _put(ws, "B4", default_refrigerant or names[0], Font(name=FONT, size=12, bold=True, color="0000FF"),
          fill=INPUT_FILL)
     ws["B4"].border = Border(*[Side(style="medium", color="0000FF")] * 4)
     _put(ws, "D4", "← 칸을 누르면 목록이 나옵니다", NOTE)
@@ -567,6 +580,16 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
     ws.add_data_validation(dv)
     dv.add(ws["B4"])
 
+    # ---- 냉각 방식 ----
+    _put(ws, "A5", "냉각 방식", Font(name=FONT, size=12, bold=True))
+    _put(ws, "B5", AIR, Font(name=FONT, size=12, bold=True, color="0000FF"),
+         fill=INPUT_FILL)
+    ws["B5"].border = Border(*[Side(style="medium", color="0000FF")] * 4)
+    _put(ws, "D5", "← 공랭 / 수냉 국내(32 °C) / 수냉 AHRI(30 °C)", NOTE)
+    kind = DataValidation(type="list", allow_blank=False,
+                          formula1=f'"{AIR},{WATER_KR},{WATER_AHRI}"')
+    ws.add_data_validation(kind)
+    kind.add(ws["B5"])
 
     # ---- 결과 한눈에 ----
     _section(ws, 6, "■ 결과")
@@ -596,10 +619,17 @@ def write_calc(ws, lk: "Lookup", tabs: list[PropertyTables], layout: dict) -> No
         if desc:
             _put(ws, f"D{r}", desc, NOTE)
 
+    _put(ws, "A28", "냉각수 출구온도")
+    _put(ws, "B28", f'=IF($B$5="{AIR}","-",B21+5)', BLUE, "0.00", INPUT_FILL)
+    _put(ws, "C28", "°C", NOTE)
+    _put(ws, "D28", f'=IF($B$5="{AIR}","공랭은 쓰지 않습니다",'
+         '"입구 + 5 K: 국내 32→37 [K1], AHRI 30→35 [A1]")', NOTE)
+
     # ---- 운전조건 ----
     _section(ws, 29, "■ 운전조건 (입력에서 자동 계산)")
     _row(ws, 30, "증발온도 Te", "=B18-B19", "°C", "냉수 출구 − 증발기 approach")
-    _row(ws, 31, "응축온도 Tc", "=B21+B22", "°C", "냉각 입구 + 응축기 approach")
+    _row(ws, 31, "응축온도 Tc", f'=IF($B$5="{AIR}",B21,B28)+B22', "°C",
+         f'=IF($B$5="{AIR}","외기 + 응축기 approach","냉각수 출구 + 응축기 approach")')
     _row(ws, 32, "냉동능력", f"=B16*{KW_PER_RT}", "kW",
          f"1 RT = {KW_PER_RT} kW [A1]")
 
@@ -996,7 +1026,7 @@ def check_formula_lengths(wb: Workbook) -> list[tuple[str, str, int]]:
 
 
 def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
-                   path: str, extra=None) -> str:
+                   path: str, extra=None, default_refrigerant: str | None = None) -> str:
     """냉매 여러 개를 담은 계산서 하나를 만든다.
 
     extra(wb, lk, tabs) 를 주면 저장 직전에 불러, 시트를 덧붙일 수 있다
@@ -1008,7 +1038,7 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
     look = wb.create_sheet(S_LOOK)
     layout = write_tables(wb, tabs)
     lk = Lookup(look, tabs)
-    write_calc(calc, lk, tabs, layout)
+    write_calc(calc, lk, tabs, layout, default_refrigerant)
     write_lines_sheet(wb, lines)
     n_points = write_chart_data(wb, lines)
     add_ph_chart(calc, n_points)
@@ -1028,6 +1058,10 @@ def build_workbook(tabs: list[PropertyTables], lines: list[ChartLines],
     from .partload_sheet import add_partload      # 서로 부르므로 여기서 가져온다
 
     add_partload(wb, lk)
+    if extra is None:                       # 사이클 계산서에만 붙인다
+        from .retrofit_sheet import add_retrofit
+
+        add_retrofit(wb, lk, tabs)
     if extra is not None:
         extra(wb, lk, tabs)
     from .sources_sheet import add_sources

@@ -324,10 +324,11 @@ CoolProp 이 아는 냉매는 모두 쓸 수 있다.
 물성표를 시트에 심어 두었으므로 REFPROP·CoolProp **애드인이 필요 없다**.
 
 ```bash
-python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev16.xlsx
+python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev17.xlsx
 ```
 
-- 냉매 5종(R1234ze(E)·R134a·R1234yf·R513A·R513B)이 한 파일에 들어 있고 **B4 에서 고른다**
+- 냉매 5종(R134a·R1234ze(E)·R1234yf·R513A·R513B)이 한 파일에 들어 있고 **B4 에서 고른다**
+- 냉각 방식(B5)은 공랭·수냉 국내(32 °C)·수냉 AHRI(30 °C) 중에서 고른다. 규격 정리는 [`docs/규격_KS_IPLV.md`](docs/규격_KS_IPLV.md)
 - `[계산]` 시트의 **파란 칸만** 고치면 된다
 - **P-h 선도**가 시트 안에 그려진다 — 포화선·등온선(빨강)·건도선·
   등엔트로피선(초록)·등비체적선(파랑)·사이클. 실제 냉매 선도처럼
@@ -340,7 +341,7 @@ python -m excel.make_all      # excel/출력/터보냉동기_사이클계산_Rev
 ## 6-3. 임펠러 기본설계
 
 ```bash
-python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev5.xlsx
+python -m excel.make_impeller      # excel/출력/터보압축기_임펠러설계_Rev6.xlsx
 ```
 
 사이클 계산서에 `[임펠러]` 시트를 얹은 별도 파일이다. 사이클이 단마다

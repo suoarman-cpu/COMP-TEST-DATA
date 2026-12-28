@@ -89,8 +89,6 @@ def add_partload(wb, lk: Lookup) -> None:
     # ------------------------------------------------ 선택
     _bar(ws, 13, "선택 — 파란 칸만 고치세요")
     for r, name, value, choices, desc in (
-            (14, "냉각 방식", "공랭", "공랭,수냉",
-             "수냉이면 [계산] 시트의 냉각 입구온도와 approach 도 수냉 값으로 바꾸세요"),
             (15, "부분부하 효율", "ASHRAE 곡선", "ASHRAE 곡선,직접 입력",
              "곡선: ASHRAE 90.1 부속서 J [S1] / 직접 입력: 아래 표의 값"),
             (16, "곡선 종류", "Path B", "Path A,Path B",
@@ -108,6 +106,9 @@ def add_partload(wb, lk: Lookup) -> None:
             ws.add_data_validation(dv)
             dv.add(ws[f"B{r}"])
     _put(ws, "F17", "kW", NOTE)
+    _put(ws, "A14", "냉각 방식", BOLD)
+    _put(ws, "B14", f'=IF({c}B5="공랭","공랭","수냉")', BOLD)
+    _put(ws, "G14", "[계산] 시트의 냉각 방식을 따라갑니다", NOTE)
 
     # ------------------------------------------------ 직접 입력
     _bar(ws, 19, "직접 입력 — '직접 입력' 을 골랐을 때만 씁니다. 다섯 줄을 다 채우세요")
@@ -117,7 +118,8 @@ def add_partload(wb, lk: Lookup) -> None:
         ("eta2", "2단 단열효율", f"={c}$B$26", "", "", "0.0%"),
         ("wire", "wire-to-shaft 효율", f"={c}$B$27", "",
          "모터·인버터 효율. 저부하에서 떨어집니다", "0.0%"),
-        ("app_c", "응축기 approach", f"={c}$B$22*[load]", "K", "", "0.0"),
+        ("app_c", "응축기 approach", f"={c}$B$22*[load]", "K",
+         "공랭은 외기 기준, 수냉은 냉각수 출구 기준", "0.0"),
         ("app_e", "증발기 approach", f"={c}$B$19*[load]", "K", "", "0.0"),
         ("aux", "보조전력", f"={p}$B$17+0", "kW", "비우면 0 으로 봅니다", "0.0"),
     ]
@@ -159,7 +161,10 @@ def add_partload(wb, lk: Lookup) -> None:
         f"=IF({water},IF([load]>0.5,2*({c}$B$21-19)*([load]-0.5)+19,19),"
         f"IF([load]>0.3125,16/11*({c}$B$21-13)*([load]-0.3125)+13,13))"))
     aux("te", "증발온도", f"={c}$B$18-[app_e]")
-    aux("tc", "응축온도", "=[tin#]+[app_c]")
+    # 수냉은 approach 가 출구 기준이다. 유량이 일정하면 냉각수 온도차는
+    # 부하에 비례한다 (AHRI Table 6 Note 3).
+    aux("tc", "응축온도", f"=[tin#]+IF({water},({c}$B$28-{c}$B$21)*[load],0)"
+        "+[app_c]")
     aux("pe", "증발압력", look(lambda k: lk.sat(tag[k] + "Pe", 1, 2, at("te", k))))
     aux("pc", "응축압력", look(lambda k: lk.sat(tag[k] + "Pc", 1, 2, at("tc", k))))
     aux("pm", "중간압", "=SQRT([pe]*[pc])")
@@ -340,14 +345,13 @@ def add_partload(wb, lk: Lookup) -> None:
     (alo, ahi), (wlo, whi) = CURVE_ENTERING["air"], CURVE_ENTERING["water"]
     _put(ws, "A12", "확인할 점", BOLD)
     _put(ws, "B12", (
-        f'=IF(AND({water},{c}B22>=10),"수냉인데 [계산] 시트의 approach 가 공랭 값입니다",'
-        f'IF(AND({direct},NOT({ready})),"직접 입력 표에 빈 칸이 있습니다",'
+        f'=IF(AND({direct},NOT({ready})),"직접 입력 표에 빈 칸이 있습니다",'
         f'IF({direct},"-",'
         f'IF(OR({c}B18<{lo:g},{c}B18>{hi:g},{c}B21<IF({water},{wlo:g},{alo:g}),'
         f'{c}B21>IF({water},{whi:g},{ahi:g})),"곡선이 유효한 온도 범위를 벗어났습니다",'
         f'IF(OR({c}B16<150,AND({water},{c}B16>300)),'
         f'"곡선이 정해진 용량 범위(공랭 150 RT 이상, 수냉 150~300 RT) 밖입니다",'
-        f'"-")))))'), Font(name=FONT, size=10, bold=True, color="C00000"))
+        f'"-"))))'), Font(name=FONT, size=10, bold=True, color="C00000"))
     for r in range(6, 12):
         ws[f"B{r}"].alignment = Alignment(horizontal="right")
 
